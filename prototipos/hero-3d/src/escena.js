@@ -17,8 +17,11 @@ const CAJA_X = { min: -3.6, max: 2.6 }
 const CAJA_Y = { min: 1.0, max: 3.6 }
 const CAJA_Z = 1.25
 
+// Standard para casi todo (más barato); Physical solo donde hay laca brillante de verdad (cabina y franja).
 function material(color, extra = {}) {
-  return new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, ...extra })
+  const { clearcoat = 0, clearcoatRoughness, ...resto } = extra
+  if (clearcoat >= 1) return new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, clearcoat, clearcoatRoughness, ...resto })
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...resto })
 }
 
 function malla(geo, mat, pos, sombra = true) {
@@ -143,10 +146,11 @@ export function luces(escena) {
   sol.position.set(-8, 30, 18)
   sol.target.position.set(4, 0, 0)
   sol.castShadow = true
-  sol.shadow.mapSize.set(4096, 4096)
-  Object.assign(sol.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 140 })
-  sol.shadow.bias = -0.0004
-  sol.shadow.radius = 4
+  // Mapa de sombras ajustado a la zona de acción y que sigue a la cámara: más nítido y más barato que uno gigante.
+  sol.shadow.mapSize.set(2048, 2048)
+  Object.assign(sol.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 80 })
+  sol.shadow.bias = -0.0005
+  sol.shadow.normalBias = 0.02
   escena.add(sol, sol.target)
   return sol
 }

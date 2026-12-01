@@ -28,7 +28,8 @@ npm run build    # genera dist/index.html (un solo archivo)
 - three.js 0.180 con Vite 6 y `vite-plugin-singlefile`.
 - `src/escena.js`: camión, cajas, rutas y luces. Colores tomados de la propuesta v2 (rojo `#82031a`, teal por empresa).
 - `src/main.js`: tomas de cámara por sección (`TOMAS`), animación de las cajas, etiquetas HTML proyectadas desde 3D.
-- Calidad adaptable: si baja de 40 fps reduce la resolución y luego apaga las sombras. El indicador está en el pie.
+- Nitidez: dibuja a la resolución nativa de la pantalla (mínimo 1.5x en pantallas comunes, para bordes limpios). Si los fps bajan de 50 reduce de a 0.25x, y vuelve a subir cuando sobra rendimiento. Las sombras son lo último que se apaga. El indicador del pie muestra fps y resolución.
+- Fluidez: solo redibuja mientras algo se mueve (en reposo la GPU queda libre), las sombras se recalculan solo cuando hay movimiento y siguen a la cámara con un mapa más pequeño y nítido, materiales Standard salvo la laca de la cabina, y las etiquetas no tocan el DOM en cada cuadro.
 - Si el navegador no tiene WebGL se muestra un respaldo estático. Respeta `prefers-reduced-motion`.
 - En móvil la cámara abre el lente y sube la escena para que el texto quede abajo; las etiquetas flotantes se ocultan porque el panel ya muestra las cifras.
 

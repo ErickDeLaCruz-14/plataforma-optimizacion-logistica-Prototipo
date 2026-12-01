@@ -22,11 +22,11 @@ const mezclarV = (a, b, t) => a.map((v, i) => mezclar(v, b[i], t))
 
 function crearRenderer(lienzo) {
   const r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' })
-  r.setPixelRatio(Math.min(devicePixelRatio, 1.75))
   r.toneMapping = THREE.ACESFilmicToneMapping
   r.toneMappingExposure = 1.05
   r.shadowMap.enabled = true
-  r.shadowMap.type = THREE.PCFSoftShadowMap
+  r.shadowMap.type = THREE.PCFShadowMap
+  r.shadowMap.autoUpdate = false // solo se recalculan cuando algo se mueve
   return r
 }
 
@@ -65,6 +65,8 @@ function crearEtiquetas(contenedor) {
   })
 }
 
+const _fin = new THREE.Vector3(), _ctrl = new THREE.Vector3(), _v = new THREE.Vector3()
+
 function aplicarEscena(objs, estado) {
   const { camion, paredes, cajas, rutas } = objs
   camion.position.x = suave(limitar(estado.salir)) * RECORRIDO
@@ -80,42 +82,58 @@ function aplicarEscena(objs, estado) {
   const tramo = 1 - 0.16 * 2 - 0.025 * 6
   for (const c of cajas) {
     const t = suave(limitar((estado.reunir - c.retraso) / tramo))
-    const fin = c.destino.clone().add(camion.position)
-    const alto = Math.max(c.inicio.y, fin.y) + 5
-    const ctrl = new THREE.Vector3((c.inicio.x + fin.x) / 2, alto, (c.inicio.z + fin.z) / 2)
-    const p = new THREE.Vector3().copy(c.inicio).multiplyScalar((1 - t) ** 2).addScaledVector(ctrl, 2 * (1 - t) * t).addScaledVector(fin, t * t)
-    c.malla.position.copy(p)
+    const fin = _fin.copy(c.destino).add(camion.position)
+    _ctrl.set((c.inicio.x + fin.x) / 2, Math.max(c.inicio.y, fin.y) + 5, (c.inicio.z + fin.z) / 2)
+    c.malla.position.copy(c.inicio).multiplyScalar((1 - t) ** 2).addScaledVector(_ctrl, 2 * (1 - t) * t).addScaledVector(fin, t * t)
     c.malla.rotation.y = (1 - t) * 0.6
   }
 }
 
 function moverEtiquetas(etiquetas, objs, estado, camara) {
-  const v = new THREE.Vector3()
+  const v = _v
   etiquetas.forEach(({ el, e }, i) => {
     const propias = objs.cajas.filter((c) => c.empresa === e.id)
     v.set(0, 0, 0); for (const c of propias) v.add(c.malla.position); v.divideScalar(propias.length); v.y += 0.9
     v.project(camara)
     const visible = estado.etiquetas && estado.cerca && v.z < 1
-    el.style.opacity = visible ? '1' : '0'
+    const op = visible ? '1' : '0'
+    if (el.style.opacity !== op) el.style.opacity = op
     if (!visible) return
-    el.innerHTML = estado.etiquetas === 'kg' ? `${e.nombre} · ${e.lugar}<b>${e.kg} · ${e.m3}</b>` : `${e.nombre}<b>${e.monto}</b>`
+    if (el.dataset.modo !== estado.etiquetas) { // tocar el DOM solo cuando cambia el contenido
+      el.innerHTML = estado.etiquetas === 'kg' ? `${e.nombre} · ${e.lugar}<b>${e.kg} · ${e.m3}</b>` : `${e.nombre}<b>${e.monto}</b>`
+      el.dataset.modo = estado.etiquetas
+    }
     // Escalonadas en vertical para que no se monten, y siempre dentro de la pantalla.
     const x = Math.min(Math.max((v.x * 0.5 + 0.5) * innerWidth, 96), innerWidth - 96)
     const y = Math.max((-v.y * 0.5 + 0.5) * innerHeight - i * 46, 120)
-    el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`
+    el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -100%)`
   })
 }
 
-// Calidad adaptable: si baja de 40 fps, primero baja la resolución y luego apaga sombras.
+// Calidad adaptable. Arranca nítido (resolución nativa, mínimo 1.5x para suavizar bordes en pantallas 1x)
+// y solo baja un escalón si los fps caen; si sobran, vuelve a subir. Las sombras son lo último que se apaga.
 function crearCalidad(renderer, indicador) {
-  let frames = 0, acumulado = 0, nivel = 0
-  return (dt) => {
+  const tope = Math.min(Math.max(devicePixelRatio, 1.5), 2)
+  const piso = Math.max(1, Math.min(devicePixelRatio, 2) * 0.75)
+  let escala = tope, frames = 0, acumulado = 0, holgura = 0, calentando = 1.5 // los primeros cuadros compilan shaders: no cuentan
+  renderer.setPixelRatio(escala)
+  const mostrar = (fps) => { indicador.textContent = `${fps ? Math.round(fps) + ' fps · ' : ''}${escala.toFixed(2)}x${renderer.shadowMap.enabled ? '' : ' · sin sombras'}` }
+  mostrar()
+  return (dt) => { // solo se llama en cuadros que sí se dibujaron
+    if (calentando > 0) { calentando -= dt; return false }
     frames++; acumulado += dt
-    if (acumulado < 2) return
+    if (acumulado < 1) return false
     const fps = frames / acumulado; frames = 0; acumulado = 0
-    if (fps < 40 && nivel === 0) { renderer.setPixelRatio(1); nivel = 1 }
-    else if (fps < 40 && nivel === 1) { renderer.shadowMap.enabled = false; nivel = 2 }
-    indicador.textContent = `${Math.round(fps)} fps · calidad ${['alta', 'media', 'baja'][nivel]}`
+    const antes = escala + (renderer.shadowMap.enabled ? 10 : 0)
+    if (fps < 50) {
+      holgura = 0
+      if (escala > piso) { escala = Math.max(piso, escala - 0.25); renderer.setPixelRatio(escala) }
+      else if (fps < 42 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false }
+    } else if (fps > 58 && escala < tope && ++holgura >= 3) {
+      holgura = 0; escala = Math.min(tope, escala + 0.25); renderer.setPixelRatio(escala)
+    }
+    mostrar(fps)
+    return antes !== escala + (renderer.shadowMap.enabled ? 10 : 0) // true: hay que redibujar (el lienzo se reinició)
   }
 }
 
@@ -128,13 +146,14 @@ function iniciar() {
   escena.fog = new THREE.Fog(COLORES.fondo, 38, 95)
   escena.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
   escena.environmentIntensity = 0.55
-  luces(escena)
+  const sol = luces(escena)
   const objs = construirEscena(escena)
   const camara = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 200)
   const secciones = [...document.querySelectorAll('[data-paso]')]
   const etiquetas = crearEtiquetas(document.getElementById('etiquetas'))
   const medirCalidad = crearCalidad(renderer, document.getElementById('calidad'))
-  const raton = { x: 0, y: 0 }
+  const raton = { x: 0, y: 0 }, ratonSuave = { x: 0, y: 0 }
+  let sucio = true // obliga a dibujar el siguiente cuadro
   addEventListener('pointermove', (ev) => { raton.x = ev.clientX / innerWidth - 0.5; raton.y = ev.clientY / innerHeight - 0.5 })
   // En móvil el texto ocupa la mitad inferior: se abre el lente y se sube la escena.
   const ajustar = () => {
@@ -145,6 +164,7 @@ function iniciar() {
     if (movil) camara.setViewOffset(innerWidth, innerHeight, innerWidth * 0.3, innerHeight * 0.24, innerWidth, innerHeight)
     else camara.clearViewOffset()
     camara.updateProjectionMatrix()
+    sucio = true
   }
   addEventListener('resize', ajustar); ajustar()
 
@@ -154,16 +174,29 @@ function iniciar() {
     const dt = Math.min(0.1, (ahora - previo) / 1000); previo = ahora
     const meta = tomaEn(progresoScroll(secciones))
     const k = reducirMovimiento ? 1 : 1 - Math.exp(-dt * 5)
+    // Cuánto falta para llegar a la toma: si es casi nada, no se redibuja (ahorra GPU y batería).
+    let falta = Math.abs(meta.reunir - actual.reunir) + Math.abs(meta.abrir - actual.abrir) + Math.abs(meta.salir - actual.salir)
+    for (let i = 0; i < 3; i++) falta += Math.abs(meta.cam[i] - actual.cam[i]) + Math.abs(meta.mira[i] - actual.mira[i])
+    const empuje = reducirMovimiento ? 0 : 1
+    const kr = 1 - Math.exp(-dt * 6)
+    falta += Math.abs(raton.x * empuje - ratonSuave.x) + Math.abs(raton.y * empuje - ratonSuave.y)
+    if (meta.etiquetas !== actual.etiquetas || meta.cerca !== actual.cerca) sucio = true
+    if (falta < 0.0008 && !sucio) return
+
+    const escenaCambia = falta > 0.0008
     for (const clave of ['reunir', 'abrir', 'salir']) actual[clave] = mezclar(actual[clave], meta[clave], k)
     actual.cam = mezclarV(actual.cam, meta.cam, k); actual.mira = mezclarV(actual.mira, meta.mira, k)
     actual.etiquetas = meta.etiquetas; actual.cerca = meta.cerca
+    ratonSuave.x = mezclar(ratonSuave.x, raton.x * empuje, kr); ratonSuave.y = mezclar(ratonSuave.y, raton.y * empuje, kr)
     aplicarEscena(objs, actual)
-    const empuje = reducirMovimiento ? 0 : 1
-    camara.position.set(actual.cam[0] + raton.x * 1.2 * empuje, actual.cam[1] - raton.y * 0.6 * empuje, actual.cam[2])
+    camara.position.set(actual.cam[0] + ratonSuave.x * 1.2, actual.cam[1] - ratonSuave.y * 0.6, actual.cam[2])
     camara.lookAt(...actual.mira)
+    // El sol y su sombra acompañan a lo que se está mirando.
+    sol.position.set(actual.mira[0] - 8, 30, 18); sol.target.position.set(actual.mira[0] + 4, 0, 0)
+    if (escenaCambia || sucio) renderer.shadowMap.needsUpdate = true
     renderer.render(escena, camara)
     moverEtiquetas(etiquetas, objs, actual, camara)
-    medirCalidad(dt)
+    sucio = medirCalidad(dt)
   })
 }
 
