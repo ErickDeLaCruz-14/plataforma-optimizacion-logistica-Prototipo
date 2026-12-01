@@ -20,9 +20,10 @@
       <span>Plataforma Digital de<br /><b>Optimización Logística</b></span>
     </a>
     <nav aria-label="Principal">
-      <a href="#consolidar">Cómo funciona</a>
-      <a href="#pagar">Para empresas</a>
-      <a href="#salida">Para transportistas</a>
+      <a href="#proceso">Cómo funciona</a>
+      <a href="#beneficios">Para empresas</a>
+      <a href="#beneficios">Para transportistas</a>
+      <a href="#rastrear">Rastrear envío</a>
       <a href="#salida" class="boton boton--claro">Iniciar sesión</a>
       <a href="#salida" class="boton">Crear cuenta</a>
     </nav>
@@ -34,7 +35,7 @@
         <h1>Comparte el camión. Paga solo tu parte.</h1>
         <p>Juntamos pedidos de distintas empresas en una misma ruta y repartimos el costo según el peso y la distancia de cada carga.</p>
         <div class="acciones">
-          <a href="#salida" class="boton">Crear cuenta</a>
+          <a href="#cierre" class="boton boton--flecha">Crear cuenta<span class="flecha" aria-hidden="true"></span></a>
           <a href="#consolidar" class="boton boton--claro">Ver cómo funciona</a>
         </div>
         <p class="pista">Baja para ver una ruta armarse.</p>
@@ -95,6 +96,126 @@
         </div>
       </div></div>
     </section>
+
+  <div class="landing" id="landing">
+    <section class="proceso" id="proceso" aria-labelledby="proceso-t">
+      <div class="contenedor">
+        <span class="pildora pildora--oscura">Cómo funciona</span>
+        <h2 id="proceso-t">Tres pasos, una sola ruta</h2>
+        <ol class="proceso__pasos">
+          <li><span class="proceso__num">01</span><h3>Publica tu carga</h3><p>Indica origen, destino, peso y volumen. No necesitas llenar un camión.</p></li>
+          <li><span class="proceso__num">02</span><h3>La plataforma consolida y arma la ruta</h3><p>Junta tu pedido con otros que van en la misma dirección y calcula el recorrido más corto.</p></li>
+          <li><span class="proceso__num">03</span><h3>Pagas solo tu parte</h3><p>El costo se reparte por toneladas-kilómetro: cada empresa paga por su carga y su tramo.</p></li>
+        </ol>
+        <div class="proceso__linea" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <section class="cifras" aria-labelledby="cifras-t">
+      <div class="contenedor">
+        <span class="pildora">La ruta de ejemplo</span>
+        <h2 id="cifras-t">Lo que cambia al consolidar</h2>
+        <dl class="cifras__lista">
+          <div><dt>Viajes para mover la misma carga</dt><dd><span data-contar="3">3</span> → <span data-contar="1">1</span></dd></div>
+          <div><dt>Peso usado del camión</dt><dd><span data-contar="72">72</span> %</dd></div>
+          <div><dt>Volumen consolidado</dt><dd><span data-contar="14">14</span> m³</dd></div>
+          <div><dt>Ahorro frente a tres envíos sueltos</dt><dd class="cifras__dinero">RD$ <span data-contar="1216" data-miles>1,216</span></dd></div>
+        </dl>
+        <p class="nota">Datos simulados de la ruta que se recorre arriba (Haina, Herrera y Los Alcarrizos). No son resultados de clientes.</p>
+      </div>
+    </section>
+
+    <section class="mapa" aria-labelledby="mapa-t">
+      <div class="contenedor mapa__grid">
+        <div>
+          <span class="pildora">Gran Santo Domingo</span>
+          <h2 id="mapa-t">Recogidas que quedan de camino</h2>
+          <p>La plataforma agrupa pedidos cuyas recogidas están cerca de la misma ruta. En el ejemplo, un camión pasa por Haina, Herrera y Los Alcarrizos en un solo recorrido.</p>
+          <ul class="mapa__leyenda">
+            <li><i class="c-a"></i>Haina · Empresa A</li>
+            <li><i class="c-b"></i>Herrera · Empresa B</li>
+            <li><i class="c-c"></i>Los Alcarrizos · Empresa C</li>
+          </ul>
+        </div>
+        <figure class="mapa__figura">
+          <svg id="mapa-puntos" viewBox="0 0 400 260" role="img" aria-label="Esquema del Gran Santo Domingo con las tres recogidas unidas por una ruta"></svg>
+          <figcaption>Esquema, no a escala.</figcaption>
+          <svg class="insignia" viewBox="0 0 120 120" aria-hidden="true">
+            <defs><path id="circulo-insignia" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" /></defs>
+            <circle cx="60" cy="60" r="58" fill="#20242c" />
+            <text><textPath href="#circulo-insignia">Ruta optimizada · Carga consolidada ·</textPath></text>
+            <circle cx="60" cy="60" r="14" fill="#ffab1a" />
+          </svg>
+        </figure>
+      </div>
+    </section>
+
+    <section class="beneficios" id="beneficios" aria-labelledby="beneficios-t">
+      <div class="contenedor">
+        <span class="pildora">Para quién es</span>
+        <h2 id="beneficios-t">Una plataforma, dos lados de la ruta</h2>
+        <div class="beneficios__grid">
+          <article class="beneficio">
+            <h3>Para empresas que envían carga</h3>
+            <ul>
+              <li>Envía media carga sin pagar el camión completo.</li>
+              <li>Cotización antes de confirmar, con el reparto del costo a la vista.</li>
+              <li>Seguimiento del pedido y foto de la entrega.</li>
+              <li>Factura por cada pedido.</li>
+            </ul>
+            <a href="#cierre" class="boton boton--flecha">Crear cuenta de empresa<span class="flecha" aria-hidden="true"></span></a>
+          </article>
+          <article class="beneficio beneficio--transportista">
+            <h3>Para transportistas</h3>
+            <ul>
+              <li>Rutas ya consolidadas: menos kilómetros vacíos.</li>
+              <li>Paradas en orden y con la carga de cada una.</li>
+              <li>Pago por ruta completada, con su liquidación.</li>
+              <li>Tus camiones y conductores en un solo lugar.</li>
+            </ul>
+            <a href="#cierre" class="boton boton--claro">Registrarme como transportista</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="preguntas" aria-labelledby="preguntas-t">
+      <div class="contenedor preguntas__grid">
+        <div>
+          <span class="pildora">Preguntas frecuentes</span>
+          <h2 id="preguntas-t">Lo que suelen preguntar</h2>
+          <div class="testimonios" role="note">Espacio para testimonios reales</div>
+        </div>
+        <div class="preguntas__lista">
+          <details><summary>¿Cómo se calcula lo que paga cada empresa?</summary><p>El costo de la ruta se reparte por toneladas-kilómetro: pesa más quien lleva más carga o la lleva más lejos. Nadie paga el espacio de otro.</p></details>
+          <details><summary>¿Necesito llenar un camión?</summary><p>No. Publicas solo tu carga y la plataforma la junta con la de otras empresas que van en la misma dirección.</p></details>
+          <details><summary>¿Puedo seguir mi pedido?</summary><p>Sí. Ves en qué parada va el camión, y al entregar queda el nombre de quien recibió y una foto.</p></details>
+          <details><summary>¿Cómo cobra el transportista?</summary><p>Al completar la ruta se genera su liquidación con lo que le corresponde por el recorrido.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cierre" id="cierre" aria-labelledby="cierre-t">
+      <div class="contenedor cierre__grid">
+        <div>
+          <h2 id="cierre-t">Tu próxima carga puede compartir camión</h2>
+          <p>Crea tu cuenta y publica tu primer pedido en minutos.</p>
+          <div class="acciones">
+            <a href="#inicio" class="boton boton--flecha">Crear cuenta<span class="flecha" aria-hidden="true"></span></a>
+            <a href="#inicio" class="boton boton--borde">Soy transportista</a>
+          </div>
+        </div>
+        <form class="rastreo" id="rastrear" novalidate>
+          <label for="codigo">Rastrear envío</label>
+          <div class="rastreo__fila">
+            <input id="codigo" name="codigo" placeholder="Código del pedido" autocomplete="off" />
+            <button type="submit" class="boton">Buscar</button>
+          </div>
+          <p class="rastreo__msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </div>
   </main>
 
   <footer class="pie">

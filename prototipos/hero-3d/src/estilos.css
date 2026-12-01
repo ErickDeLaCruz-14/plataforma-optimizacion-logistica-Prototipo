@@ -46,7 +46,7 @@ body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.55
 
 main { position: relative; z-index: 2; }
 .tramo { height: 210vh; }
-.tramo:last-child { height: 140vh; }
+#salida { height: 140vh; }
 /* Pasos con algo que pasa durante la pausa: más largos para que el scroll tenga recorrido. */
 #consolidar { height: 430vh; } #ocupacion, #pagar { height: 300vh; }
 /* El panel queda fijo mientras se recorre su sección: esa es la "pausa" de cada paso. */
@@ -145,3 +145,103 @@ i.c-a, i.c-b, i.c-c { display: inline-block; width: 14px; height: 14px; border-r
 .antes span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-2); }
 .antes b { font: 700 18px var(--mono); }
 .antes small { font-size: 13px; color: var(--tinta-2); line-height: 1.3; }
+
+/* ---------- Landing después del hero (HTML y CSS; el 3D queda tapado y en pausa) ---------- */
+.en-landing .pasos { opacity: 0; pointer-events: none; }
+.pasos { transition: opacity .3s ease-out; }
+.landing { position: relative; z-index: 3; background: var(--fondo); }
+.contenedor { width: min(1160px, 100% - 2 * max(5vw, 16px)); margin-inline: auto; }
+.landing section { padding: clamp(64px, 9vw, 120px) 0; }
+.landing h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.08; font-weight: 800; font-stretch: 108%; letter-spacing: -0.01em; max-width: 22ch; margin: 14px 0 20px; }
+.landing h3 { font-size: 20px; line-height: 1.25; margin: 0 0 8px; }
+.pildora { display: inline-block; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--blanco); font: 600 12px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--rojo-700); }
+.pildora--oscura { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .18); color: var(--amarillo-200); }
+
+/* Botón principal con flecha dentro de un círculo. */
+.boton--flecha { gap: 12px; padding-right: 8px; }
+.flecha { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blanco); transition: transform .2s ease-out; }
+.flecha::before { content: ""; width: 9px; height: 9px; border: solid var(--rojo-700); border-width: 2px 2px 0 0; transform: translateX(-2px) rotate(45deg); }
+.boton--flecha:hover .flecha { transform: translateX(3px); }
+.boton--borde { background: transparent; color: var(--blanco); border-color: rgb(255 255 255 / .6); }
+.boton--borde:hover { background: rgb(255 255 255 / .1); }
+
+/* Proceso en 3 pasos sobre la banda oscura, con una palabra gigante de contorno muy tenue detrás. */
+.proceso { position: relative; overflow: hidden; background: #20242c; color: var(--blanco); }
+.proceso::before { content: "RUTA"; position: absolute; right: -2vw; bottom: -6vw; font: 900 clamp(140px, 24vw, 360px)/1 var(--sans); font-stretch: 125%; color: transparent; -webkit-text-stroke: 1px rgb(255 255 255 / .07); pointer-events: none; }
+.proceso p { color: #c4c9d4; }
+.proceso__pasos { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 3vw, 44px); position: relative; z-index: 1; }
+.proceso__num { display: block; font: 700 clamp(44px, 5vw, 64px)/1 var(--mono); color: var(--amarillo-200); margin-bottom: 16px; }
+.proceso__linea { height: 2px; margin-top: 36px; background: rgb(255 255 255 / .12); }
+.proceso__linea span { display: block; height: 100%; background: linear-gradient(90deg, #e0243f, #ffd1d8); transform-origin: left; }
+
+/* Contadores: cifras grandes en mono; solo el dinero va en amarillo de ahorro. */
+.cifras__lista { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 36px 0 18px; }
+.cifras__lista div { background: var(--blanco); border: 1px solid var(--borde); border-radius: 10px; padding: 22px; display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 10px; }
+.cifras__lista dt { color: var(--tinta-2); font-size: 15px; }
+.cifras__lista dd { margin: 0; font: 700 clamp(30px, 3vw, 40px)/1 var(--mono); white-space: nowrap; }
+.cifras__dinero { background: var(--amarillo-200); align-self: flex-start; padding: 4px 8px; border-radius: 6px; }
+.nota { font-size: 14px; color: var(--tinta-2); }
+
+/* Mapa de puntos con pines que laten e insignia giratoria. */
+.mapa { background: var(--blanco); }
+.mapa__grid { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(24px, 5vw, 64px); align-items: center; }
+.mapa__leyenda { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; }
+.mapa__leyenda li { display: flex; align-items: center; gap: 10px; }
+.mapa__figura { position: relative; margin: 0; }
+.mapa__figura svg#mapa-puntos { width: 100%; height: auto; display: block; }
+.mapa__figura figcaption { font-size: 13px; color: var(--tinta-2); margin-top: 6px; }
+.mapa__ruta { fill: none; stroke: #e0243f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.mapa__pin text, .mapa__centro text { font: 600 11px var(--sans); fill: var(--tinta); paint-order: stroke; stroke: var(--blanco); stroke-width: 4px; }
+.mapa__centro circle { fill: var(--tinta-2); }
+.mapa__mar { font: italic 500 11px var(--sans); fill: #4f6487; letter-spacing: .1em; }
+.mapa__onda { opacity: .35; transform-box: fill-box; transform-origin: center; animation: latido 1.8s ease-out infinite; }
+@keyframes latido { from { transform: scale(.6); opacity: .5; } to { transform: scale(2.2); opacity: 0; } }
+.insignia { position: absolute; right: 2%; top: -6%; width: clamp(84px, 10vw, 120px); animation: girar 18s linear infinite; }
+.insignia text { font: 600 10.5px var(--sans); letter-spacing: .14em; text-transform: uppercase; fill: var(--blanco); }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Beneficios en dos columnas. */
+.beneficios__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 36px; }
+.beneficio { background: var(--blanco); border: 1px solid var(--borde); border-radius: 12px; padding: clamp(24px, 3vw, 36px); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.beneficio ul { list-style: none; padding: 0; margin: 8px 0 22px; display: grid; gap: 10px; flex: 1; }
+.beneficio li { padding-left: 26px; position: relative; color: var(--tinta-2); }
+.beneficio li::before { content: ""; position: absolute; left: 0; top: .45em; width: 14px; height: 8px; border: solid var(--teal-700); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.beneficio:first-child { border-top: 4px solid var(--rojo-700); }
+.beneficio--transportista { border-top: 4px solid var(--teal-400); }
+
+/* Preguntas frecuentes con <details>: accesibles sin JavaScript. */
+.preguntas { background: var(--blanco); }
+.preguntas__grid { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(24px, 5vw, 64px); }
+.preguntas__lista details { border-top: 1px solid var(--borde); padding: 4px 0; }
+.preguntas__lista details:last-child { border-bottom: 1px solid var(--borde); }
+.preguntas__lista summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; font-weight: 600; font-size: 17px; }
+.preguntas__lista summary::-webkit-details-marker { display: none; }
+.preguntas__lista summary::after { content: "+"; font: 500 22px/1 var(--mono); color: var(--rojo-700); transition: transform .2s ease-out; }
+.preguntas__lista details[open] summary::after { transform: rotate(45deg); }
+.preguntas__lista p { margin: 0 0 16px; }
+.testimonios { margin-top: 28px; min-height: 160px; display: grid; place-items: center; border: 2px dashed var(--borde); border-radius: 12px; color: var(--tinta-2); font-size: 15px; text-align: center; padding: 16px; }
+
+/* Cierre con CTA y rastreo. */
+.cierre { background: var(--rojo-700); color: var(--blanco); }
+.cierre h2 { margin-top: 0; }
+.cierre p { color: rgb(255 255 255 / .88); }
+.cierre .boton--flecha { background: var(--blanco); color: var(--rojo-700); border-color: var(--blanco); }
+.cierre .boton--flecha .flecha { background: var(--rojo-700); }
+.cierre .boton--flecha .flecha::before { border-color: var(--blanco); }
+.cierre__grid { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(24px, 5vw, 64px); align-items: center; }
+.rastreo { background: rgb(0 0 0 / .18); border-radius: 12px; padding: 22px; }
+.rastreo label { font-weight: 700; display: block; margin-bottom: 10px; }
+.rastreo__fila { display: flex; gap: 8px; }
+.rastreo input { flex: 1; min-height: 44px; border-radius: 6px; border: 1px solid rgb(255 255 255 / .6); padding: 0 12px; font: 16px var(--sans); }
+.rastreo input[aria-invalid="true"] { outline: 2px solid var(--amarillo-200); }
+.rastreo .boton { background: var(--blanco); color: var(--rojo-700); border-color: var(--blanco); }
+.rastreo__msg { margin: 10px 0 0; min-height: 1.5em; font-size: 14px; }
+.cierre :focus-visible { outline-color: var(--amarillo-200); }
+
+@media (max-width: 900px) {
+  .proceso__pasos, .beneficios__grid, .mapa__grid, .preguntas__grid, .cierre__grid { grid-template-columns: 1fr; }
+  .cifras__lista { grid-template-columns: 1fr 1fr; }
+  .insignia { top: -14%; }
+}
+@media (max-width: 520px) { .cifras__lista { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .insignia, .mapa__onda { animation: none; } .flecha { transition: none; } }

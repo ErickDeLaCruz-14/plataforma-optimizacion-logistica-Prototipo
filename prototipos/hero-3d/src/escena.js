@@ -307,7 +307,7 @@ function fusionar(grupo, excluir = []) {
   }
   for (const [mat, mallas] of porMaterial) {
     if (mallas.length < 2) continue
-    const geos = mallas.map((m) => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix).toNonIndexed() })
+    const geos = mallas.map((m) => { m.updateMatrix(); const g = m.geometry.clone().applyMatrix4(m.matrix); return g.index ? g.toNonIndexed() : g })
     const unida = new THREE.Mesh(mergeGeometries(geos), mat)
     unida.castShadow = mallas.some((m) => m.castShadow); unida.receiveShadow = true
     for (const m of mallas) grupo.remove(m)

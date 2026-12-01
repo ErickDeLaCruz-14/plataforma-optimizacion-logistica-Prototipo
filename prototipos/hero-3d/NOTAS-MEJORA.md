@@ -79,6 +79,8 @@ Lectura: el rendimiento sobra en este equipo, pero hay 200–250 draw calls para
 | 3 | 60 · 17–22 ms · 212–261 · 35–58k (bloom y SMAA a 1.5x) | Postproceso con `postprocessing` (unos 30 kB en gzip). |
 | 4 | igual que la 3 | Raycast una vez por cuadro y solo con mouse; la órbita no agrega draw calls. |
 | 5 | 60 · 18–21 ms · 106–219; en el "antes contra después" 335 (antes 635) | Piezas fijas del camión y de cada rueda unidas por material con `mergeGeometries`. |
+| 7 (final) | 60 · 18–19 ms · 109–335; scroll completo: mínimo 61, promedio 62 | Con la landing a la vista el 3D no se dibuja. |
+| 7 (final), 390×844 | 60 · 17–18 ms · 106–278; scroll completo: mínimo 61 | |
 
 Móvil (390×844, CPU frenada 4x para simular gama media): hero a 62 fps. En la ruta y en el "antes contra después" bajó a 41–48 fps; la calidad apagó bloom y sombras y bajó a 1.0x, y volvió a 62 fps. Nunca bajó de 30.
 
@@ -110,3 +112,22 @@ Peso: `postprocessing` pesa más de lo que estimé al principio (unos 75 kB en g
 - El "antes contra después" empezó con camiones translúcidos, pero contra los edificios claros no se leían. Quedaron tres copias sólidas del camión, cada una con la carga de una sola empresa, en los mismos lugares que ocupará en el camión real. Al juntarse coinciden con él y se ocultan sin que se note.
 - Los porcentajes de "viaje solo" salen de los datos: 1,200, 1,400 y 1,000 kg sobre 5,000 kg dan 24 %, 28 % y 20 %.
 - No agregué la cifra de km recorridos: con un mapa esquemático habría que inventar la escala.
+
+### Decisiones de la Fase 7
+- La landing sigue al hero en HTML y CSS, sin 3D. Cuando tapa la pantalla, el render se pausa y el indicador de pasos se oculta.
+- Cada sección tiene una entrada distinta, sin "fade-up" repetido:
+  - la línea del proceso se dibuja con el scroll y los números se encienden;
+  - los contadores suben una vez;
+  - los pines del mapa aparecen en orden y la ruta se traza;
+  - los beneficios se revelan con un recorte;
+  - las preguntas y el cierre no tienen animación.
+- El mapa es un esquema de puntos del Gran Santo Domingo con la costa aproximada y la leyenda "Esquema, no a escala": no pretende ser geografía exacta.
+- Las cifras de la landing salen de los datos de la ruta de ejemplo (3 → 1 viajes, 72 %, 14 m³, RD$ 1,216) y están marcadas como simuladas. No hay testimonios ni logos inventados: queda un bloque "Espacio para testimonios reales".
+- Las preguntas frecuentes solo afirman lo que ya cuenta el prototipo (reparto por toneladas-kilómetro, seguimiento con foto de entrega, liquidación al transportista). Quité una pregunta sobre cargas que no caben en ninguna ruta porque habría inventado ese comportamiento.
+- "Rastrear envío" lleva a un formulario de prototipo: valida el código y avisa que el rastreo real está en la plataforma.
+
+## Lo que recomiendo para la siguiente sesión
+
+1. Probar en un teléfono de gama media real y ajustar `TOMAS_MOVIL` con lo que se vea.
+2. Pasar el texto por revisión del equipo (sobre todo las preguntas frecuentes) y alinear la paleta cuando se apruebe la v2.
+3. Si se quiere oclusión ambiental, probar el pipeline de postproceso de three (GTAO) en lugar de pmndrs, midiendo el costo en este equipo.

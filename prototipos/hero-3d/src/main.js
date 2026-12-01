@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import gsap from 'gsap'
 import { crearScroll } from './scroll.js'
 import { crearPost } from './post.js'
+import { crearLanding } from './landing.js'
 import { construirEscena, luces, animarRuta, EMPRESAS, COLORES, RUTA } from './escena.js'
 
 const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -303,6 +304,7 @@ function crearCalidad(renderer, post, indicador) {
 
 function iniciar() {
   const scroll = crearScroll({ reducirMovimiento })
+  const landing = crearLanding({ reducirMovimiento })
   const lienzo = document.getElementById('escena')
   // ?sin3d fuerza el respaldo, para probarlo sin desactivar WebGL.
   if (!webglDisponible() || new URLSearchParams(location.search).has('sin3d')) { document.documentElement.classList.add('sin-3d'); document.getElementById('respaldo').hidden = false; return }
@@ -363,6 +365,7 @@ function iniciar() {
     const kr = 1 - Math.exp(-dt * 6)
     falta += Math.abs(raton.x * empuje - ratonSuave.x) + Math.abs(raton.y * empuje - ratonSuave.y) + Math.abs(orbita.yaw) + Math.abs(orbita.pitch)
     if (falta < 0.0008 && !sucio && !ambiente) return
+    if (landing.cubierto()) { sucio = true; return } // la landing tapa el 3D: no se dibuja
     reloj += dt
 
     const escenaCambia = falta > 0.0008
