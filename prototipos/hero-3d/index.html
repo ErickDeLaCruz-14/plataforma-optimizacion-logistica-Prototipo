@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prototipo · Hero 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/estilos.css" />
+</head>
+<body>
+  <canvas id="escena" aria-hidden="true"></canvas>
+  <div id="etiquetas" aria-hidden="true"></div>
+
+  <header class="barra">
+    <a class="marca" href="#inicio" aria-label="Plataforma Digital de Optimización Logística, inicio">
+      <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#82031A"/><path d="M10.6 11.9c6.3 0 6.9 8.1 12.5 8.1M10.6 28.1c6.3 0 6.9-8.1 12.5-8.1M10.6 20h16.9" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="9.4" cy="11.9" r="2.8" fill="#82031A" stroke="#fff" stroke-width="3"/><circle cx="9.4" cy="20" r="2.8" fill="#82031A" stroke="#fff" stroke-width="3"/><circle cx="9.4" cy="28.1" r="2.8" fill="#82031A" stroke="#fff" stroke-width="3"/><circle cx="29.4" cy="20" r="4.7" fill="#FFAB1A"/></svg>
+      <span>Plataforma Digital de<br /><b>Optimización Logística</b></span>
+    </a>
+    <nav aria-label="Principal">
+      <a href="#consolidar">Cómo funciona</a>
+      <a href="#pagar">Para empresas</a>
+      <a href="#salida">Para transportistas</a>
+      <a href="#salida" class="boton boton--claro">Iniciar sesión</a>
+      <a href="#salida" class="boton">Crear cuenta</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="tramo" id="inicio" data-paso="0">
+      <div class="panel panel--hero">
+        <h1>Comparte el camión. Paga solo tu parte.</h1>
+        <p>Juntamos pedidos de distintas empresas en una misma ruta y repartimos el costo según el peso y la distancia de cada carga.</p>
+        <div class="acciones">
+          <a href="#salida" class="boton">Crear cuenta</a>
+          <a href="#consolidar" class="boton boton--claro">Ver cómo funciona</a>
+        </div>
+        <p class="pista">Baja para ver una ruta armarse.</p>
+      </div>
+    </section>
+
+    <section class="tramo" id="consolidar" data-paso="1">
+      <div class="panel">
+        <h2>Tres empresas, una sola ruta</h2>
+        <p>Cada una tenía media carga para el mismo destino. En vez de tres camiones semivacíos, la plataforma los junta en uno.</p>
+        <ul class="empresas">
+          <li><i class="c-a"></i><span>Empresa A · Haina</span><b>1,200 kg</b></li>
+          <li><i class="c-b"></i><span>Empresa B · Herrera</span><b>1,400 kg</b></li>
+          <li><i class="c-c"></i><span>Empresa C · Los Alcarrizos</span><b>1,000 kg</b></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="tramo" id="ocupacion" data-paso="2">
+      <div class="panel">
+        <h2>Llenamos el camión, no el aire</h2>
+        <p>Camión L-284519, con capacidad para 5,000 kg y 24 m³. La consolidación usa casi tres cuartas partes del peso disponible.</p>
+        <div class="medidor">
+          <div class="medidor__fila"><span>Peso</span><b>3,600 de 5,000 kg</b></div>
+          <div class="medidor__barra"><span style="--v:72%"></span></div>
+          <div class="medidor__fila"><span>Volumen</span><b>14 de 24 m³</b></div>
+          <div class="medidor__barra"><span style="--v:58%"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tramo" id="pagar" data-paso="3">
+      <div class="panel">
+        <h2>Cada empresa paga por su carga</h2>
+        <p>El costo de la ruta se reparte por toneladas-kilómetro. Nadie paga el espacio de otro.</p>
+        <table class="reparto">
+          <tbody>
+            <tr><th scope="row"><i class="c-a"></i>Empresa A</th><td>RD$ 2,369.83</td></tr>
+            <tr><th scope="row"><i class="c-b"></i>Empresa B</th><td>RD$ 2,457.60</td></tr>
+            <tr><th scope="row"><i class="c-c"></i>Empresa C</th><td>RD$ 1,316.57</td></tr>
+          </tbody>
+        </table>
+        <p class="ahorro"><span>Ahorro frente a tres envíos individuales</span><b>RD$ 1,216</b></p>
+      </div>
+    </section>
+
+    <section class="tramo" id="salida" data-paso="4">
+      <div class="panel panel--cierre">
+        <h2>Empieza con tu primer pedido</h2>
+        <p>Regístrate como empresa para enviar carga, o como transportista para recibir rutas ya consolidadas.</p>
+        <div class="acciones">
+          <a href="#inicio" class="boton">Crear cuenta</a>
+          <a href="#inicio" class="boton boton--claro">Soy transportista</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <span>Prototipo del hero 3D para la landing. Datos simulados, sin conexión al backend.</span>
+    <span id="calidad"></span>
+  </footer>
+
+  <div id="respaldo" hidden>
+    <p>Tu navegador no puede mostrar la escena en 3D; el contenido de la página es el mismo.</p>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
