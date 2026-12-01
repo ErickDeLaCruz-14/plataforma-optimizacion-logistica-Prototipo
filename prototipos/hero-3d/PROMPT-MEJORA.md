@@ -62,6 +62,18 @@ Estilo de nuestra landing: B2B limpio, paneles blancos, rojo de marca, mundo 3D 
 | Bruno Simon (folio 2025, código MIT): https://bruno-simon.com/ y https://github.com/brunosimon/folio-2025 | Vehículo con física ligera, mundo pequeño y legible, render que cambia a WebGPU si existe (TSL). |
 | Arquitectura Trionn (Codrops): https://tympanus.net/codrops/?p=117096 | Cómo coordinar GSAP + ScrollTrigger + Lenis + Three.js sin pelear por el bucle de render. |
 
+### Referencias de landing elegidas por el usuario (plantillas logísticas)
+
+El usuario eligió estas tres como referencia directa del tipo de landing que quiere. Son plantillas de pago (Envato): toma la **estructura y las ideas**, nunca su código, fotos, íconos ni textos. Todo se traduce a nuestra paleta (rojo de marca, teal por empresa, amarillo de ahorro) y a nuestro 3D. Revisadas en escritorio a 1440×900:
+
+| Referencia | Qué tiene | Qué adaptar aquí |
+|---|---|---|
+| Cargon: https://unifato.com/cargon/?storefront=envato-elements | Fondo claro, azul corporativo con bandas casi negras, tipografía geométrica (Outfit). Hero partido: el camión "rompe" un recorte diagonal de foto, con una línea curva de ruta decorativa y punteada. Contadores grandes (11K+), etiquetas tipo píldora sobre cada título, botón con flecha dentro de un círculo, banda oscura con 4 pasos del proceso. Revelados suaves al hacer scroll. | Que nuestro camión 3D sobresalga del marco del hero (máscara o recorte diagonal en el canvas) y que la línea de ruta animada entre desde el borde. Banda oscura (tinta `#20242c`) con los pasos del servicio. Contadores que suben al entrar en pantalla. Botón principal con flecha en círculo. |
+| Logistiq: https://weblayout.mnsithub.com/php/logistiq/?storefront=envato-elements | Hero oscuro (petróleo) con mapa mundial de puntos y pines naranjas, titular grande con la segunda línea en color, insignia circular con texto que gira, botón "Track order" en la barra, carruseles de servicios. Usa GSAP + ScrollTrigger. | **Mapa de puntos de la República Dominicana / Gran Santo Domingo** con pines que laten en Haina, Herrera y Los Alcarrizos y rutas que los unen: como introducción antes del 3D o como minimapa que acompaña el recorrido del camión. Insignia circular giratoria pequeña (por ejemplo "Ruta optimizada · Carga consolidada"). Botón "Rastrear envío" en la barra. |
+| Translo: https://translo-next.netlify.app/?storefront=envato-elements | Petróleo profundo con amarillo de acento, tipografías Krub y Rubik. Hero de foto grande con un panel translúcido para el texto, palabra clave resaltada en amarillo, palabra gigante de contorno de fondo, insignia circular "Read more", proceso numerado en 3 pasos. | Proceso en 3 pasos de nuestro producto (Publica tu carga → La plataforma consolida y arma la ruta → Pagas solo tu parte). Panel de texto translúcido sobre el 3D en móvil. Palabra gigante de contorno muy tenue detrás de una sección (por ejemplo "RUTA"). Resaltar con el amarillo de ahorro solo cifras de dinero, no palabras sueltas del titular. |
+
+Patrón común de las tres que sí queremos: barra superior con CTA claro, hero con mensaje directo y vehículo protagonista, etiquetas pequeñas sobre los títulos, contadores, proceso por pasos, servicios separados para empresas y para transportistas, y cierre con llamado a la acción. Lo que **no** queremos de ellas: fotos de stock, carruseles automáticos, animaciones de entrada iguales en cada bloque.
+
 Herramientas permitidas: GSAP con todos sus plugins (ScrollTrigger, SplitText, etc., hoy gratis incluso para uso comercial), Lenis, `postprocessing` de pmndrs o los pases de three. Actualiza three a la última versión estable (r186 o superior) leyendo la guía de migración. Si añades una dependencia, justifica en el commit qué aporta y cuánto pesa.
 
 ## 7. Plan por fases (en orden; no saltes la medición)
@@ -69,7 +81,7 @@ Herramientas permitidas: GSAP con todos sus plugins (ScrollTrigger, SplitText, e
 ### Fase 0: medir y planificar (sin cambiar visuales)
 - Lee todo el código. Añade un modo de diagnóstico con `?debug` (stats.js o similar con fps, draw calls, triángulos y memoria), que no salga en producción.
 - Mide la línea base en 1440×900 y en 390×844: fps en reposo y al hacer scroll, draw calls, peso del HTML (ahora unos 540 kB, 139 kB en gzip), errores de consola.
-- Escribe en `NOTAS-MEJORA.md` el plan concreto de las fases 1 a 6 con lo que vas a hacer y cómo vas a verificarlo. Muéstraselo al usuario y sigue.
+- Escribe en `NOTAS-MEJORA.md` el plan concreto de las fases 1 a 7 con lo que vas a hacer y cómo vas a verificarlo. Muéstraselo al usuario y sigue.
 
 ### Fase 1: narrativa de scroll de nivel premio
 - Lenis para scroll suave, sincronizado con GSAP ScrollTrigger en un solo `requestAnimationFrame`.
@@ -108,6 +120,12 @@ Herramientas permitidas: GSAP con todos sus plugins (ScrollTrigger, SplitText, e
 - Móvil: tomas propias (`TOMAS_MOVIL`), texto abajo y escena arriba, toques grandes.
 - Contraste AA en todo el texto, `aria` en el indicador de pasos, `prefers-reduced-motion` completo.
 - Sin WebGL: imagen fija del momento clave (genérala tú desde la escena) en vez del aviso actual.
+
+### Fase 7: la landing alrededor del hero (inspirada en las tres plantillas)
+- Después de la salida del camión, continúa la página con secciones en HTML/CSS (sin 3D pesado) en el orden de las referencias: contadores (datos simulados y marcados así), proceso en 3 pasos, beneficios para empresas y para transportistas en dos columnas, preguntas frecuentes y cierre con CTA.
+- Mapa de puntos de RD con pines (Fase 2 o aquí, donde funcione mejor la narrativa), insignia circular giratoria y botón "Rastrear envío" en la barra.
+- Nada de testimonios ni logos de clientes inventados: si hace falta el espacio, ponlo como bloque vacío marcado "Espacio para testimonios reales".
+- Una sola animación de entrada bien pensada por sección; nada de "fade-up" repetido en todo.
 
 ## 8. Cómo verificas cada fase
 
