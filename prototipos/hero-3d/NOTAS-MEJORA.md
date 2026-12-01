@@ -70,4 +70,14 @@ Lectura: el rendimiento sobra en este equipo, pero hay 200–250 draw calls para
 
 ## Registro de mediciones
 
-(se completa al terminar cada fase)
+| Fase | Escritorio 1440×900 (fps · peor cuadro · draw calls · triángulos) | Notas |
+|---|---|---|
+| Base | 60 · 17–19 ms · 198–256 · 30–52k | |
+| 1 | 60 · 17–19 ms · 179–259 · 29–53k | Lenis + ScrollTrigger en el mismo ticker: sin costo medible. |
+| 2 | 60 · 18–19 ms · 150–244 · 21–52k; en el "antes contra después" 635 · 99k | Las tres copias del camión triplican los draw calls durante ese momento. Se resuelve en la Fase 5 uniendo geometrías. |
+
+### Decisiones de la Fase 2
+- Los almacenes se movieron al sur de la avenida, en fila sobre la transversal, para que la ruta óptima sea un solo recorrido sin vueltas: Haina → Herrera → Los Alcarrizos, giro a la avenida y estacionamiento.
+- El "antes contra después" empezó con camiones translúcidos, pero contra los edificios claros no se leían. Quedaron tres copias sólidas del camión, cada una con la carga de una sola empresa, en los mismos lugares que ocupará en el camión real. Al juntarse coinciden con él y se ocultan sin que se note.
+- Los porcentajes de "viaje solo" salen de los datos: 1,200, 1,400 y 1,000 kg sobre 5,000 kg dan 24 %, 28 % y 20 %.
+- No agregué la cifra de km recorridos: con un mapa esquemático habría que inventar la escala.

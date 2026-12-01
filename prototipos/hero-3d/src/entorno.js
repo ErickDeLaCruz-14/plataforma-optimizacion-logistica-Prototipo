@@ -95,7 +95,7 @@ function postes(escena) {
 // Fila de edificios bajos detrás de la avenida y algunos al oeste de los almacenes.
 function edificios(escena) {
   const lista = []
-  let x = -4
+  let x = 6 // desde aquí: la esquina con la transversal queda libre para ver la ruta desde arriba
   const azar = mulberry(7)
   while (x < 200) {
     const w = 5 + azar() * 6, d = 6 + azar() * 6, h = 3 + azar() * 7
@@ -160,9 +160,8 @@ export function almacenes(escena, empresas, colores) {
   const muro = std('#dcdad3', { roughness: 0.7 })
   const techo = std('#9aa3ab', { roughness: 0.45, metalness: 0.5 })
   const puerta = std('#7e858e', { roughness: 0.5, metalness: 0.4 })
-  const pos = { a: [-17.6, -11.2, 0], b: [-23.2, 0.9, Math.PI / 2], c: [-20.4, 8.4, Math.PI / 2] }
   for (const e of empresas) {
-    const [x, z, giro] = pos[e.id]
+    const [x, z, giro] = [-19.2, e.paradaZ, Math.PI / 2] // la cortina mira a la calle
     const g = new THREE.Group()
     const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(6, 3.2, 4, 2, 0.04), muro); cuerpo.position.y = 1.6
     const tapa = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.18, 4.3), techo); tapa.position.y = 3.29

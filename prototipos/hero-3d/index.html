@@ -43,11 +43,11 @@
     <section class="tramo" id="consolidar" data-paso="1">
       <div class="tramo__fijo"><div class="panel">
         <h2>Tres empresas, una sola ruta</h2>
-        <p>Cada una tenía media carga para el mismo destino. En vez de tres camiones semivacíos, la plataforma los junta en uno.</p>
+        <p>Cada una tenía media carga para el mismo destino. La plataforma calcula la ruta más corta y un solo camión pasa a recoger por las tres.</p>
         <ul class="empresas">
-          <li><i class="c-a"></i><span>Empresa A · Haina</span><b>1,200 kg</b></li>
-          <li><i class="c-b"></i><span>Empresa B · Herrera</span><b>1,400 kg</b></li>
-          <li><i class="c-c"></i><span>Empresa C · Los Alcarrizos</span><b>1,000 kg</b></li>
+          <li data-empresa="a"><i class="c-a"></i><span>Empresa A · Haina</span><b>1,200 kg</b></li>
+          <li data-empresa="b"><i class="c-b"></i><span>Empresa B · Herrera</span><b>1,400 kg</b></li>
+          <li data-empresa="c"><i class="c-c"></i><span>Empresa C · Los Alcarrizos</span><b>1,000 kg</b></li>
         </ul>
       </div></div>
     </section>
@@ -55,11 +55,15 @@
     <section class="tramo" id="ocupacion" data-paso="2">
       <div class="tramo__fijo"><div class="panel">
         <h2>Llenamos el camión, no el aire</h2>
-        <p>Camión L-284519, con capacidad para 5,000 kg y 24 m³. La consolidación usa casi tres cuartas partes del peso disponible.</p>
+        <p>Camión L-284519, con capacidad para 5,000 kg y 24 m³.</p>
+        <div class="antes">
+          <div><span>Antes</span><b>3 viajes</b><small>al 24 %, 28 % y 20 % del peso</small></div>
+          <div><span>Ahora</span><b>1 viaje</b><small>al 72 % del peso</small></div>
+        </div>
         <div class="medidor">
-          <div class="medidor__fila"><span>Peso</span><b>3,600 de 5,000 kg</b></div>
+          <div class="medidor__fila"><span>Peso</span><b><span data-n="3600">3,600</span> de 5,000 kg</b></div>
           <div class="medidor__barra"><span style="--v:72%"></span></div>
-          <div class="medidor__fila"><span>Volumen</span><b>14 de 24 m³</b></div>
+          <div class="medidor__fila"><span>Volumen</span><b><span data-n="14">14</span> de 24 m³</b></div>
           <div class="medidor__barra"><span style="--v:58%"></span></div>
         </div>
       </div></div>
@@ -71,12 +75,12 @@
         <p>El costo de la ruta se reparte por toneladas-kilómetro. Nadie paga el espacio de otro.</p>
         <table class="reparto">
           <tbody>
-            <tr><th scope="row"><i class="c-a"></i>Empresa A</th><td>RD$ 2,369.83</td></tr>
-            <tr><th scope="row"><i class="c-b"></i>Empresa B</th><td>RD$ 2,457.60</td></tr>
-            <tr><th scope="row"><i class="c-c"></i>Empresa C</th><td>RD$ 1,316.57</td></tr>
+            <tr data-empresa="a"><th scope="row"><i class="c-a"></i>Empresa A</th><td>RD$ <span data-n="2369.83" data-dec="2">2,369.83</span></td></tr>
+            <tr data-empresa="b"><th scope="row"><i class="c-b"></i>Empresa B</th><td>RD$ <span data-n="2457.60" data-dec="2">2,457.60</span></td></tr>
+            <tr data-empresa="c"><th scope="row"><i class="c-c"></i>Empresa C</th><td>RD$ <span data-n="1316.57" data-dec="2">1,316.57</span></td></tr>
           </tbody>
         </table>
-        <p class="ahorro"><span>Ahorro frente a tres envíos individuales</span><b>RD$ 1,216</b></p>
+        <p class="ahorro"><span>Ahorro frente a tres envíos individuales</span><b>RD$ <span data-n="1216">1,216</span></b></p>
       </div></div>
     </section>
 

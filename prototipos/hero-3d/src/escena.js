@@ -6,12 +6,32 @@ import { crearEntorno, almacenes, MANCHA } from './entorno.js'
 
 export const COLORES = { rojo: '#82031a', a: '#09535d', b: '#15bfd5', c: '#a2ecf6', tinta: '#20242c', fondo: '#f2f2f2', cielo: '#dde8f0' }
 
-// Empresas: origen de la recogida y cantidad de cajas (1 caja ≈ 1 m³; 14 de 24 lugares = 58 %).
+// Empresas: pila de carga junto a su almacén, a lo largo de la calle transversal (al sur de la avenida).
+// 1 caja ≈ 1 m³; 14 de 24 lugares = 58 %. paradaZ: dónde se detiene el camión. solo: % del peso si fuera en un camión propio.
 export const EMPRESAS = [
-  { id: 'a', nombre: 'Empresa A', lugar: 'Haina', kg: '1,200 kg', m3: '4.5 m³', monto: 'RD$ 2,369.83', cajas: 4, origen: [-16, 0, -7] },
-  { id: 'b', nombre: 'Empresa B', lugar: 'Herrera', kg: '1,400 kg', m3: '6.0 m³', monto: 'RD$ 2,457.60', cajas: 6, origen: [-18.5, 0, 0.5] },
-  { id: 'c', nombre: 'Empresa C', lugar: 'Los Alcarrizos', kg: '1,000 kg', m3: '3.5 m³', monto: 'RD$ 1,316.57', cajas: 4, origen: [-15.5, 0, 7.5] },
+  { id: 'a', nombre: 'Empresa A', lugar: 'Haina', kg: '1,200 kg', m3: '4.5 m³', monto: 'RD$ 2,369.83', cajas: 4, paradaZ: -36, solo: 24 },
+  { id: 'b', nombre: 'Empresa B', lugar: 'Herrera', kg: '1,400 kg', m3: '6.0 m³', monto: 'RD$ 2,457.60', cajas: 6, paradaZ: -27, solo: 28 },
+  { id: 'c', nombre: 'Empresa C', lugar: 'Los Alcarrizos', kg: '1,000 kg', m3: '3.5 m³', monto: 'RD$ 1,316.57', cajas: 4, paradaZ: -18, solo: 20 },
 ]
+for (const e of EMPRESAS) e.origen = [-15.6, 0, e.paradaZ - 0.5] // esquina de la pila (2×2 cajas)
+
+// Ruta única del camión (la misma curva dibuja la línea luminosa): sale por la transversal, se detiene en cada
+// almacén, gira a la izquierda en la avenida, se estaciona en x = 0 y al final sigue hacia el este.
+const CARRIL_T = -10.2 // carril de la transversal que va hacia la avenida (lado de los almacenes)
+function crearRuta() {
+  const inicio = new THREE.Vector3(CARRIL_T, 0, -50), antesGiro = new THREE.Vector3(CARRIL_T, 0, -4.4)
+  const esquina = new THREE.Vector3(CARRIL_T, 0, 0), despuesGiro = new THREE.Vector3(-5.8, 0, 0), fin = new THREE.Vector3(26, 0, 0)
+  const curva = new THREE.CurvePath()
+  curva.add(new THREE.LineCurve3(inicio, antesGiro))
+  curva.add(new THREE.QuadraticBezierCurve3(antesGiro, esquina, despuesGiro))
+  curva.add(new THREE.LineCurve3(despuesGiro, fin))
+  const largo = curva.getLength()
+  const tramo1 = antesGiro.z - inicio.z, giro = curva.curves[1].getLength()
+  const paradas = EMPRESAS.map((e) => e.paradaZ - inicio.z)
+  const estacionado = tramo1 + giro + (0 - despuesGiro.x)
+  return { curva, largo, paradas, estacionado }
+}
+export const RUTA = crearRuta()
 
 const CAJA = 0.94
 const CAJA_X = { min: -3.6, max: 2.6 }
@@ -170,11 +190,11 @@ function cajas(escena) {
   const lista = []
   let i = 0
   EMPRESAS.forEach((e, ie) => {
-    const mat = material(COLORES[e.id], { roughness: 0.55, clearcoat: 0.25 })
+    const mat = material(COLORES[e.id], { roughness: 0.55, clearcoat: 0.25, emissive: '#ffffff', emissiveIntensity: 0 }) // se aclara al resaltar
     for (let k = 0; k < e.cajas; k++) {
       const m = malla(geo, mat, [0, 0, 0])
       const inicio = new THREE.Vector3(e.origen[0] + (k % 2) * 1.0, CAJA / 2 + Math.floor(k / 4) * CAJA, e.origen[2] + (Math.floor(k / 2) % 2) * 1.0)
-      lista.push({ malla: m, empresa: e.id, inicio, destino: destinos[i], retraso: ie * 0.16 + k * 0.025 })
+      lista.push({ malla: m, empresa: e.id, ie, k, n: e.cajas, inicio, destino: destinos[i] })
       escena.add(m)
       i++
     }
@@ -182,47 +202,94 @@ function cajas(escena) {
   return lista
 }
 
-// Rutas punteadas en el piso desde cada origen hasta la puerta del camión. Los guiones avanzan
-// hacia el camión y un anillo late en cada punto de recogida.
-function rutas(escena) {
-  const lineas = []
-  const anillo = new THREE.RingGeometry(0.85, 1.0, 48)
-  EMPRESAS.forEach((e) => {
-    const curva = new THREE.QuadraticBezierCurve3(new THREE.Vector3(e.origen[0] + 0.5, 0.05, e.origen[2] + 0.5), new THREE.Vector3(-8, 0.05, e.origen[2] * 0.2), new THREE.Vector3(-4.4, 0.05, 0))
-    const n = 26
-    const mat = new THREE.MeshBasicMaterial({ color: COLORES[e.id], transparent: true, depthWrite: false })
-    const guiones = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 0.14), mat, n)
-    escena.add(guiones)
-    const punto = malla(new THREE.CylinderGeometry(0.9, 0.9, 0.04, 40), new THREE.MeshBasicMaterial({ color: COLORES[e.id], transparent: true, opacity: 0.35 }), [e.origen[0] + 0.5, 0.06, e.origen[2] + 0.5], false)
-    escena.add(punto)
-    const ondas = [0, 1].map(() => {
-      const o = new THREE.Mesh(anillo, new THREE.MeshBasicMaterial({ color: COLORES[e.id], transparent: true, depthWrite: false, side: THREE.DoubleSide }))
-      o.rotation.x = -Math.PI / 2; o.position.set(e.origen[0] + 0.5, 0.07, e.origen[2] + 0.5); escena.add(o); return o
-    })
-    lineas.push({ guiones, punto, ondas, curva, n })
+// Línea luminosa de la ruta: una cinta sobre el asfalto con un shader propio. Detrás del camión brilla
+// (ya recorrida) y delante se ve como guiones tenues (lo que falta). Un pulso de luz corre por lo recorrido.
+function ruta(escena) {
+  const n = 600, ancho = 0.55
+  const pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), idx = []
+  const p = new THREE.Vector3(), t = new THREE.Vector3()
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1)
+    RUTA.curva.getPointAt(u, p); RUTA.curva.getTangentAt(u, t)
+    const nx = -t.z * ancho / 2, nz = t.x * ancho / 2 // normal en el piso
+    pos.set([p.x + nx, 0.05, p.z + nz, p.x - nx, 0.05, p.z - nz], i * 6)
+    uv.set([u, 0, u, 1], i * 4)
+    if (i < n - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+  geo.setIndex(idx)
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+    uniforms: { uAvance: { value: 0 }, uTiempo: { value: 0 }, uLargo: { value: RUTA.largo }, uVis: { value: 1 }, uColor: { value: new THREE.Color('#e0243f') }, uBrillo: { value: new THREE.Color('#ffd1d8') } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform float uAvance, uTiempo, uLargo, uVis; uniform vec3 uColor, uBrillo; varying vec2 vUv;
+      void main() {
+        float d = vUv.x * uLargo, x = abs(vUv.y - 0.5) * 2.0;
+        float nucleo = 1.0 - smoothstep(0.18, 0.32, x), halo = pow(1.0 - x, 2.0);
+        float recorrida = step(vUv.x, uAvance);
+        float pulso = exp(-pow((fract((d - uTiempo * 9.0) / 24.0) - 0.5) * 9.0, 2.0)) * recorrida;
+        float guion = step(0.5, fract(d / 1.1)) * (1.0 - recorrida);
+        vec3 color = mix(uColor, uBrillo, nucleo * 0.45 + pulso * 0.55);
+        float a = recorrida * (nucleo * 0.95 + halo * 0.4) + guion * nucleo * 0.45;
+        gl_FragColor = vec4(color * (1.0 + pulso * 0.8), a * uVis);
+      }`,
   })
-  return lineas
+  const cinta = new THREE.Mesh(geo, mat)
+  cinta.renderOrder = 1
+  escena.add(cinta)
+  // Anillo que late en cada pila mientras espera al camión.
+  const anillo = new THREE.RingGeometry(0.85, 1.0, 48)
+  const ondas = EMPRESAS.map((e) => [0, 1].map(() => {
+    const o = new THREE.Mesh(anillo, new THREE.MeshBasicMaterial({ color: COLORES[e.id], transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+    o.rotation.x = -Math.PI / 2; o.position.set(e.origen[0] + 0.5, 0.07, e.origen[2] + 0.5); escena.add(o); return o
+  }))
+  return { mat, ondas }
 }
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler(), _p = new THREE.Vector3(), _t = new THREE.Vector3()
-export function animarRutas(lineas, t, visibilidad) {
-  for (const r of lineas) {
-    if (visibilidad > 0.001) {
-      for (let k = 0; k < r.n; k++) {
-        const u = ((k + 0.5) / r.n + t * 0.08) % 1
-        r.curva.getPointAt(u, _p); r.curva.getTangentAt(u, _t)
-        _q.setFromEuler(_e.set(-Math.PI / 2, 0, Math.atan2(-_t.z, _t.x)))
-        _m.compose(_p, _q, _s); r.guiones.setMatrixAt(k, _m)
-      }
-      r.guiones.instanceMatrix.needsUpdate = true
-    }
-    r.ondas.forEach((o, i) => {
-      const f = (t * 0.6 + i * 0.5) % 1
-      o.scale.setScalar(1 + f * 1.8)
-      o.material.opacity = (1 - f) * 0.5 * visibilidad
-      o.visible = visibilidad > 0.001
-    })
-  }
+export function animarRuta(r, { avance, t, cargado }) {
+  r.mat.uniforms.uAvance.value = avance
+  r.mat.uniforms.uTiempo.value = t
+  r.ondas.forEach((par, ie) => par.forEach((o, i) => {
+    const f = (t * 0.6 + i * 0.5) % 1, vis = 1 - cargado[ie]
+    o.scale.setScalar(1 + f * 1.8)
+    o.material.opacity = (1 - f) * 0.5 * vis
+    o.visible = vis > 0.001
+  }))
+}
+
+// Antes contra después: tres copias del mismo camión, cada una solo con la carga de una empresa.
+// Son idénticas al real, así que al juntarse con él pueden ocultarse sin que se note el corte.
+function fantasmas(escena, camion, paredes, cajasEmpresa) {
+  const destinos = lugares()
+  const ocultar = [paredes.techo, paredes.frente].map((m) => camion.children.indexOf(m))
+  let primero = 0 // cada copia usa los mismos lugares que tendrá su carga en el camión real
+  return EMPRESAS.map((e) => {
+    const g = camion.clone()
+    for (const i of ocultar) g.children[i].visible = false // caja abierta para ver lo poco que lleva
+    const caja = new RoundedBoxGeometry(CAJA, CAJA, CAJA, 3, 0.07)
+    for (let k = 0; k < e.cajas; k++) { const m = malla(caja, cajasEmpresa[e.id], [0, 0, 0]); m.position.copy(destinos[primero + k]); g.add(m) }
+    primero += e.cajas
+    g.visible = false
+    escena.add(g)
+    return { g, empresa: e }
+  })
+}
+
+// Medidor de ocupación dentro de la caja: un plano de nivel que sube hasta el 72 % del peso.
+function nivel(camion) {
+  const largo = CAJA_X.max - CAJA_X.min - 0.16, ancho = 2 * CAJA_Z - 0.16
+  const mat = new THREE.MeshBasicMaterial({ color: COLORES.a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+  const plano = new THREE.Mesh(new THREE.PlaneGeometry(largo, ancho), mat)
+  plano.rotation.x = -Math.PI / 2
+  const borde = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(largo, ancho)), new THREE.LineBasicMaterial({ color: COLORES.a, transparent: true, opacity: 0 }))
+  plano.add(borde)
+  plano.position.set((CAJA_X.max + CAJA_X.min) / 2, CAJA_Y.min, 0)
+  plano.visible = false
+  camion.add(plano)
+  return { plano, mats: [mat, borde.material], alto: CAJA_Y.max - CAJA_Y.min }
 }
 
 export function construirEscena(escena) {
@@ -234,7 +301,10 @@ export function construirEscena(escena) {
   cabina(camion)
   const paredes = cajaCarga(camion)
   escena.add(camion)
-  return { camion, llantas, paredes, cajas: cajas(escena), rutas: rutas(escena), humo: humo(escena), animarEntorno }
+  const listaCajas = cajas(escena)
+  const matEmpresa = Object.fromEntries(listaCajas.map((c) => [c.empresa, c.malla.material]))
+  const fant = fantasmas(escena, camion, paredes, matEmpresa)
+  return { camion, llantas, paredes, cajas: listaCajas, ruta: ruta(escena), fantasmas: fant, nivel: nivel(camion), humo: humo(escena), animarEntorno }
 }
 
 // Humo suave del escape: el motor está encendido aunque el camión esté parado.
@@ -243,7 +313,7 @@ function humo(escena) {
   const lista = Array.from({ length: 10 }, (_, i) => { const s = new THREE.Sprite(mat.clone()); escena.add(s); return { s, vida: i / 10 } })
   const salida = new THREE.Vector3()
   return (dt, camion, rapidez) => {
-    salida.set(2.82, 4.12, -1.05).add(camion.position)
+    camion.localToWorld(salida.set(2.82, 4.12, -1.05))
     for (const h of lista) {
       h.vida += dt * (0.55 + rapidez * 0.8)
       if (h.vida >= 1) { h.vida -= 1; h.dx = (Math.random() - 0.5) * 0.3 }

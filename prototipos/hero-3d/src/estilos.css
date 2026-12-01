@@ -47,6 +47,8 @@ body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.55
 main { position: relative; z-index: 2; }
 .tramo { height: 210vh; }
 .tramo:last-child { height: 140vh; }
+/* Pasos con algo que pasa durante la pausa: más largos para que el scroll tenga recorrido. */
+#consolidar { height: 430vh; } #ocupacion, #pagar { height: 300vh; }
 /* El panel queda fijo mientras se recorre su sección: esa es la "pausa" de cada paso. */
 .tramo__fijo { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 96px max(5vw, 16px) 48px; }
 @media (prefers-reduced-motion: reduce) { .tramo { height: auto; } .tramo__fijo { position: static; min-height: 100vh; } }
@@ -71,7 +73,7 @@ i.c-a, i.c-b, i.c-c { display: inline-block; width: 14px; height: 14px; border-r
 .medidor { margin-top: 18px; }
 .medidor__fila { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; margin-top: 12px; }
 .medidor__barra { height: 12px; border-radius: 6px; background: var(--fondo); overflow: hidden; margin-top: 6px; }
-.medidor__barra span { display: block; height: 100%; width: var(--v); background: var(--teal-700); }
+.medidor__barra span { display: block; height: 100%; width: var(--v); background: var(--teal-700); transform-origin: left; }
 
 .reparto { width: 100%; border-collapse: collapse; margin-top: 8px; }
 .reparto th, .reparto td { padding: 10px 0; border-top: 1px solid var(--borde); font-weight: 500; }
@@ -120,3 +122,21 @@ i.c-a, i.c-b, i.c-c { display: inline-block; width: 14px; height: 14px; border-r
 .pasos button:focus-visible { outline: none; }
 .pasos button:focus-visible .pasos__num { outline: 2px solid #a60321; outline-offset: 2px; }
 @media (max-width: 900px) { .pasos { top: 88px; transform: none; gap: 4px; } .pasos__nombre { display: none; } .pasos button { min-height: 32px; } .pasos__num { width: 26px; height: 26px; } }
+
+/* Sincronía con la escena: la empresa que se está recogiendo o pagando se marca en el panel. */
+.empresas li, .reparto tr { transition: background-color .25s ease-out; }
+.empresas li.activa, .reparto tr.activa { background: #e8f7fa; }
+.empresas li.activa span { font-weight: 600; }
+.empresas li { padding-inline: 8px; margin-inline: -8px; border-radius: 4px; }
+.reparto tr.activa th, .reparto tr.activa td { box-shadow: inset 0 0 0 100vmax #e8f7fa; }
+.ahorro { transition: box-shadow .3s ease-out, transform .3s ease-out; }
+.ahorro--listo { box-shadow: 0 0 0 4px rgb(255 227 168 / .55); transform: scale(1.02); }
+@media (prefers-reduced-motion: reduce) { .ahorro--listo { transform: none; } }
+
+/* Antes contra después, en dos columnas. */
+.antes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 6px; }
+.antes div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 6px; background: var(--fondo); }
+.antes div:last-child { background: #e8f7fa; }
+.antes span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-2); }
+.antes b { font: 700 18px var(--mono); }
+.antes small { font-size: 13px; color: var(--tinta-2); line-height: 1.3; }

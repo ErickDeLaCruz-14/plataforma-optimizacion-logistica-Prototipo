@@ -37,6 +37,12 @@ export function crearScroll({ reducirMovimiento }) {
     return mesetas.length - 1
   }
 
+  // Avance 0..1 dentro de la pausa del paso i (para lo que ocurre mientras la cámara está quieta).
+  const avance = (i) => {
+    const [a, b] = mesetas[i]
+    return b > a ? Math.min(1, Math.max(0, (scrollY - a) / (b - a))) : scrollY >= a ? 1 : 0
+  }
+
   // Lenis + ScrollTrigger en el mismo reloj de GSAP. Sin Lenis si el usuario pidió menos movimiento.
   let lenis = null
   if (!reducirMovimiento) {
@@ -56,7 +62,7 @@ export function crearScroll({ reducirMovimiento }) {
     animarPaneles(secciones)
     snap(lenis, () => mesetas)
   }
-  return { progreso, irA, lenis }
+  return { progreso, avance, irA, lenis }
 }
 
 // Indicador de los 5 pasos: botones reales (teclado y lector de pantalla) que llevan a cada paso.
