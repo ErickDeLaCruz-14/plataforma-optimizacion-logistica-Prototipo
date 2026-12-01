@@ -1,18 +1,20 @@
 // Motor del prototipo: el scroll dirige la cámara y el estado de la escena (guion de 5 tomas).
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { construirEscena, luces, EMPRESAS, COLORES } from './escena.js'
+import { construirEscena, luces, animarRutas, EMPRESAS, COLORES } from './escena.js'
 
 const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Una toma por sección. reunir: la carga entra al camión; abrir: techo y pared levantados; salir: el camión arranca.
 const TOMAS = [
   { cam: [15, 5.5, 18], mira: [-3.2, 1.6, 0], reunir: 0, abrir: 0, salir: 0, etiquetas: null },
-  { cam: [-7, 26, 30], mira: [-10, 0, -1.5], reunir: 0.62, abrir: 1, salir: 0, etiquetas: 'kg' },
+  { cam: [-11.6, 34, 37], mira: [-14.6, 0, -1.5], reunir: 0.62, abrir: 1, salir: 0, etiquetas: 'kg' },
   { cam: [5.5, 12, 15.5], mira: [-2.8, 1.4, 0], reunir: 1, abrir: 1, salir: 0, etiquetas: null },
   { cam: [-2, 12, 18], mira: [-3.6, 1.6, 0], reunir: 1, abrir: 1, salir: 0, etiquetas: 'monto' },
   { cam: [40, 6, 20], mira: [21, 1.6, 0], reunir: 1, abrir: 0, salir: 1, etiquetas: null },
 ]
+// En móvil la toma de consolidación necesita alejarse más para que quepan almacenes y camión.
+const TOMAS_MOVIL = TOMAS.map((t, i) => (i === 1 ? { ...t, cam: [-12, 44, 48], mira: [-16, 0, -1.5] } : t))
 const RECORRIDO = 26
 
 const suave = (t) => t * t * t * (t * (t * 6 - 15) + 10)
@@ -46,8 +48,9 @@ function progresoScroll(secciones) {
 }
 
 function tomaEn(p) {
-  const i = Math.min(Math.floor(p), TOMAS.length - 2), t = suave(limitar(p - i))
-  const a = TOMAS[i], b = TOMAS[i + 1]
+  const T = innerWidth < 600 ? TOMAS_MOVIL : TOMAS
+  const i = Math.min(Math.floor(p), T.length - 2), t = suave(limitar(p - i))
+  const a = T[i], b = T[i + 1]
   return {
     cam: mezclarV(a.cam, b.cam, t), mira: mezclarV(a.mira, b.mira, t),
     reunir: mezclar(a.reunir, b.reunir, t), abrir: mezclar(a.abrir, b.abrir, t), salir: mezclar(a.salir, b.salir, t),
@@ -68,8 +71,9 @@ function crearEtiquetas(contenedor) {
 const _fin = new THREE.Vector3(), _ctrl = new THREE.Vector3(), _v = new THREE.Vector3()
 
 function aplicarEscena(objs, estado) {
-  const { camion, paredes, cajas, rutas } = objs
+  const { camion, paredes, cajas, rutas, llantas } = objs
   camion.position.x = suave(limitar(estado.salir)) * RECORRIDO
+  for (const r of llantas) r.rotation.y = -camion.position.x / 0.5 // ruedan al avanzar
   const ab = suave(limitar(estado.abrir))
   paredes.techo.position.y = 3.6 + ab * 2.6
   paredes.techo.material.opacity = 1 - ab * 0.85
@@ -78,7 +82,10 @@ function aplicarEscena(objs, estado) {
   paredes.frente.position.z = 1.25 + ab * 0.9
   paredes.frente.material.opacity = 1 - ab * 0.9
   paredes.franja.material.opacity = 1 - ab * 0.9
-  for (const r of rutas) { const o = 1 - limitar(estado.reunir * 1.4); r.guiones.material.opacity = o; r.punto.material.opacity = 0.35 * o }
+  paredes.rotulo.material.opacity = 1 - ab
+  const o = 1 - limitar(estado.reunir * 1.4)
+  objs.visRutas = o
+  for (const r of rutas) { r.guiones.material.opacity = o; r.punto.material.opacity = 0.35 * o }
   const tramo = 1 - 0.16 * 2 - 0.025 * 6
   for (const c of cajas) {
     const t = suave(limitar((estado.reunir - c.retraso) / tramo))
@@ -92,20 +99,25 @@ function aplicarEscena(objs, estado) {
 function moverEtiquetas(etiquetas, objs, estado, camara) {
   const v = _v
   etiquetas.forEach(({ el, e }, i) => {
-    const propias = objs.cajas.filter((c) => c.empresa === e.id)
-    v.set(0, 0, 0); for (const c of propias) v.add(c.malla.position); v.divideScalar(propias.length); v.y += 0.9
+    const zona = estado.etiquetas === 'kg'
+    if (zona) v.set(e.origen[0] + 0.5, 2.4, e.origen[2] + 0.5) // la zona se marca en el punto de recogida
+    else {
+      const propias = objs.cajas.filter((c) => c.empresa === e.id)
+      v.set(0, 0, 0); for (const c of propias) v.add(c.malla.position); v.divideScalar(propias.length); v.y += 0.9
+    }
     v.project(camara)
     const visible = estado.etiquetas && estado.cerca && v.z < 1
     const op = visible ? '1' : '0'
     if (el.style.opacity !== op) el.style.opacity = op
     if (!visible) return
     if (el.dataset.modo !== estado.etiquetas) { // tocar el DOM solo cuando cambia el contenido
-      el.innerHTML = estado.etiquetas === 'kg' ? `${e.nombre} · ${e.lugar}<b>${e.kg} · ${e.m3}</b>` : `${e.nombre}<b>${e.monto}</b>`
+      el.innerHTML = zona ? e.lugar : `${e.nombre}<b>${e.monto}</b>`
+      el.classList.toggle('etiqueta--zona', zona)
       el.dataset.modo = estado.etiquetas
     }
     // Escalonadas en vertical para que no se monten, y siempre dentro de la pantalla.
     const x = Math.min(Math.max((v.x * 0.5 + 0.5) * innerWidth, 96), innerWidth - 96)
-    const y = Math.max((-v.y * 0.5 + 0.5) * innerHeight - i * 46, 120)
+    const y = Math.max((-v.y * 0.5 + 0.5) * innerHeight - (zona ? 0 : i * 46), 120)
     el.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -100%)`
   })
 }
@@ -143,7 +155,7 @@ function iniciar() {
   const renderer = crearRenderer(lienzo)
   const escena = new THREE.Scene()
   escena.background = new THREE.Color(COLORES.fondo)
-  escena.fog = new THREE.Fog(COLORES.fondo, 38, 95)
+  escena.fog = new THREE.Fog(COLORES.fondo, 48, 125)
   escena.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
   escena.environmentIntensity = 0.55
   const sol = luces(escena)
@@ -169,7 +181,8 @@ function iniciar() {
   addEventListener('resize', ajustar); ajustar()
 
   const actual = { ...tomaEn(0) }
-  let previo = performance.now()
+  let previo = performance.now(), reloj = 0, xCamion = 0
+  const ambiente = !reducirMovimiento // tráfico, nubes, humo y rutas animadas
   renderer.setAnimationLoop((ahora) => {
     const dt = Math.min(0.1, (ahora - previo) / 1000); previo = ahora
     const meta = tomaEn(progresoScroll(secciones))
@@ -181,7 +194,8 @@ function iniciar() {
     const kr = 1 - Math.exp(-dt * 6)
     falta += Math.abs(raton.x * empuje - ratonSuave.x) + Math.abs(raton.y * empuje - ratonSuave.y)
     if (meta.etiquetas !== actual.etiquetas || meta.cerca !== actual.cerca) sucio = true
-    if (falta < 0.0008 && !sucio) return
+    if (falta < 0.0008 && !sucio && !ambiente) return
+    reloj += dt
 
     const escenaCambia = falta > 0.0008
     for (const clave of ['reunir', 'abrir', 'salir']) actual[clave] = mezclar(actual[clave], meta[clave], k)
@@ -189,6 +203,9 @@ function iniciar() {
     actual.etiquetas = meta.etiquetas; actual.cerca = meta.cerca
     ratonSuave.x = mezclar(ratonSuave.x, raton.x * empuje, kr); ratonSuave.y = mezclar(ratonSuave.y, raton.y * empuje, kr)
     aplicarEscena(objs, actual)
+    const rapidez = limitar(Math.abs(objs.camion.position.x - xCamion) / Math.max(dt, 1e-3) / 8); xCamion = objs.camion.position.x
+    if (ambiente) { objs.animarEntorno(reloj, dt, actual.mira[0]); objs.humo(dt, objs.camion, rapidez) }
+    animarRutas(objs.rutas, ambiente ? reloj : 0, objs.visRutas)
     camara.position.set(actual.cam[0] + ratonSuave.x * 1.2, actual.cam[1] - ratonSuave.y * 0.6, actual.cam[2])
     camara.lookAt(...actual.mira)
     // El sol y su sombra acompañan a lo que se está mirando.

@@ -85,6 +85,7 @@ i.c-a, i.c-b, i.c-c { display: inline-block; width: 14px; height: 14px; border-r
   box-shadow: 0 6px 16px rgb(21 24 30 / .08);
 }
 .etiqueta b { font-family: var(--mono); display: block; font-size: 14px; }
+.etiqueta--zona { font-size: 14px; font-weight: 600; padding: 5px 12px; }
 .etiqueta::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 1px; height: 7px; background: var(--tinta-2); }
 
 #respaldo { position: fixed; right: 16px; bottom: 76px; z-index: 6; max-width: 320px; background: var(--blanco); border: 1px solid var(--borde); border-radius: 10px; padding: 14px 16px; font-size: 14px; }
@@ -103,5 +104,5 @@ i.c-a, i.c-b, i.c-c { display: inline-block; width: 14px; height: 14px; border-r
   .barra .boton { min-height: 40px; padding: 0 12px; font-size: 14px; }
 }
 
-/* En móvil el panel ya muestra las cifras: las etiquetas flotantes solo estorbarían. */
-@media (max-width: 600px) { #etiquetas { display: none; } }
+/* En móvil el panel ya muestra los montos: solo quedan las etiquetas cortas de zona. */
+@media (max-width: 600px) { .etiqueta:not(.etiqueta--zona) { display: none; } .etiqueta--zona { font-size: 12px; padding: 4px 9px; } }
