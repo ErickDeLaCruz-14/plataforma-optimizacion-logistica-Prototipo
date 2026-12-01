@@ -76,6 +76,17 @@ Lectura: el rendimiento sobra en este equipo, pero hay 200–250 draw calls para
 | 1 | 60 · 17–19 ms · 179–259 · 29–53k | Lenis + ScrollTrigger en el mismo ticker: sin costo medible. |
 | 2 | 60 · 18–19 ms · 150–244 · 21–52k; en el "antes contra después" 635 · 99k | Las tres copias del camión triplican los draw calls durante ese momento. Se resuelve en la Fase 5 uniendo geometrías. |
 
+| 3 | 60 · 17–22 ms · 212–261 · 35–58k (bloom y SMAA a 1.5x) | Postproceso con `postprocessing` (unos 30 kB en gzip). |
+
+### Decisiones de la Fase 3
+- **Sin oclusión ambiental.** Probé N8AO (media resolución, modo Performance): con la niebla de distancia y las piezas transparentes de la escena (techo y pared de la caja, etiquetas de la ruta), la imagen quedaba lavada. Combinado con el bloom, llegaba a quedar blanca. Cambiar la corrección de gamma no lo arreglaba. GTAO es de la otra cadena de postproceso (la de three), así que tampoco encaja sin rehacer el pipeline. El contacto con el piso lo dan las sombras reales y las manchas bajo el camión y los carros.
+- Bloom con umbral 1.0 en HDR: solo brillan los faros, las calaveras, las lámparas y la línea de la ruta.
+- Calidad adaptable: primero se apaga el bloom, después las sombras y por último baja la resolución. Solo baja tras dos segundos lentos seguidos, porque al arrancar la compilación de shaders daba tirones que antes apagaban los efectos sin necesidad.
+- En producción, `renderer.debug.checkShaderErrors` está apagado. No lee los registros del compilador (los avisos X3595 del driver salían de ahí) y compila más rápido.
+- Asfalto y aceras con textura generada en canvas (grano, parches y juntas), sin imágenes.
+- Contexto dominicano: palmas instanciadas (dos draw calls para todas), un colmado al inicio de la ruta, una guagua y dos motores en el tráfico. Las palmas que tapaban el camión en el hero y en el paso 2 se quitaron.
+- Camión: limpiaparabrisas y una suspensión que cabecea al arrancar y frenar (resorte amortiguado sobre la aceleración en la ruta). Con `prefers-reduced-motion` no cabecea.
+
 ### Decisiones de la Fase 2
 - Los almacenes se movieron al sur de la avenida, en fila sobre la transversal, para que la ruta óptima sea un solo recorrido sin vueltas: Haina → Herrera → Los Alcarrizos, giro a la avenida y estacionamiento.
 - El "antes contra después" empezó con camiones translúcidos, pero contra los edificios claros no se leían. Quedaron tres copias sólidas del camión, cada una con la carga de una sola empresa, en los mismos lugares que ocupará en el camión real. Al juntarse coinciden con él y se ocultan sin que se note.

@@ -105,6 +105,8 @@ function cabina(grupo) {
     const g = add(new THREE.CylinderGeometry(0.64, 0.64, 0.4, 24, 1, true, Math.PI / 2, Math.PI), oscuro, [3.8, 0.55, z * 0.98], false)
     g.rotation.x = Math.PI / 2; g.material = material(COLORES.tinta, { roughness: 0.7, side: THREE.DoubleSide })
   }
+  // Limpiaparabrisas apoyados en la base del parabrisas.
+  for (const z of [-0.5, 0.45]) { const l = add(new THREE.BoxGeometry(0.03, 0.03, 0.8), oscuro, [4.81, 2.28, z], false); l.rotation.x = 0.32 }
   // Frente: parrilla con barras, faros, luces de posición, defensa y placa.
   add(new RoundedBoxGeometry(0.06, 0.62, 1.36, 1, 0.03), oscuro, [4.77, 1.5, 0], false)
   for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.03, 0.05, 1.3), cromo, [4.81, 1.27 + i * 0.15, 0], false)
@@ -235,6 +237,8 @@ function ruta(escena) {
         vec3 color = mix(uColor, uBrillo, nucleo * 0.45 + pulso * 0.55);
         float a = recorrida * (nucleo * 0.95 + halo * 0.4) + guion * nucleo * 0.45;
         gl_FragColor = vec4(color * (1.0 + pulso * 0.8), a * uVis);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }`,
   })
   const cinta = new THREE.Mesh(geo, mat)
@@ -300,6 +304,9 @@ export function construirEscena(escena) {
   const llantas = ruedas(camion)
   cabina(camion)
   const paredes = cajaCarga(camion)
+  const contacto = new THREE.Mesh(new THREE.PlaneGeometry(11, 3.6), new THREE.MeshBasicMaterial({ map: MANCHA, color: '#000000', transparent: true, opacity: 0.32, depthWrite: false }))
+  contacto.rotation.x = -Math.PI / 2; contacto.position.set(0.6, 0.035, 0); contacto.renderOrder = 1
+  camion.add(contacto)
   escena.add(camion)
   const listaCajas = cajas(escena)
   const matEmpresa = Object.fromEntries(listaCajas.map((c) => [c.empresa, c.malla.material]))
@@ -326,8 +333,8 @@ function humo(escena) {
 }
 
 export function luces(escena) {
-  escena.add(new THREE.HemisphereLight('#eaf2ff', '#a3b08a', 0.7))
-  const sol = new THREE.DirectionalLight('#fff3df', 2.4)
+  escena.add(new THREE.HemisphereLight('#e8f1ff', '#b3a98c', 0.75))
+  const sol = new THREE.DirectionalLight('#ffe6c2', 2.6) // sol de mañana, cálido
   sol.position.set(-8, 30, 18)
   sol.target.position.set(4, 0, 0)
   sol.castShadow = true

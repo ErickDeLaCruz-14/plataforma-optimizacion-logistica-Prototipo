@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import gsap from 'gsap'
 import { crearScroll } from './scroll.js'
+import { crearPost } from './post.js'
 import { construirEscena, luces, animarRuta, EMPRESAS, COLORES, RUTA } from './escena.js'
 
 const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -63,6 +64,7 @@ function crearRenderer(lienzo) {
   r.shadowMap.enabled = true
   r.shadowMap.type = THREE.PCFShadowMap
   r.shadowMap.autoUpdate = false // solo se recalculan cuando algo se mueve
+  r.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug') // en producción no lee los registros del compilador (más rápido y sin avisos de terceros)
   return r
 }
 
@@ -92,13 +94,13 @@ function narrativa(p, scroll) {
 const _fin = new THREE.Vector3(), _ctrl = new THREE.Vector3(), _v = new THREE.Vector3(), _t = new THREE.Vector3()
 const _cero = new THREE.Vector3()
 
-function aplicarEscena(objs, e, p) {
+function aplicarEscena(objs, e, p, cabeceo = 0) {
   const { camion, paredes, cajas, nivel, fantasmas } = objs
   const plan = planEn(e.recorrido)
   const d = plan.d + suave(limitar(e.salir)) * (RUTA.largo - RUTA.estacionado)
   const u = limitar(d / RUTA.largo, 0, 0.9999) // CurvePath devuelve null justo en 1
   RUTA.curva.getPointAt(u, camion.position); RUTA.curva.getTangentAt(u, _t)
-  camion.rotation.y = Math.atan2(-_t.z, _t.x)
+  camion.rotation.set(0, Math.atan2(-_t.z, _t.x), cabeceo)
   camion.updateMatrixWorld()
   for (const r of objs.llantas) r.rotation.y = -d / 0.5 // ruedan al avanzar
   const ab = suave(limitar(e.abrir))
@@ -206,30 +208,36 @@ function crearPanel() {
   }
 }
 
-// Calidad adaptable. Arranca nítido (resolución nativa, mínimo 1.5x para suavizar bordes en pantallas 1x)
-// y solo baja un escalón si los fps caen; si sobran, vuelve a subir. Las sombras son lo último que se apaga.
-function crearCalidad(renderer, indicador) {
+// Calidad adaptable. Arranca con todo (resolución nativa, mínimo 1.5x) y, si los fps caen de 50, baja un escalón:
+// primero el bloom, luego las sombras y por último la resolución, de a 0.25x. Si sobra rendimiento
+// durante varios segundos, recupera el último escalón.
+function crearCalidad(renderer, post, indicador) {
   const tope = Math.min(Math.max(devicePixelRatio, 1.5), 2)
   const piso = Math.max(1, Math.min(devicePixelRatio, 2) * 0.75)
-  let escala = tope, frames = 0, acumulado = 0, holgura = 0, calentando = 1.5 // los primeros cuadros compilan shaders: no cuentan
+  let escala = tope, frames = 0, acumulado = 0, holgura = 0, lentos = 0, nivel = 0, calentando = 2.5 // los primeros cuadros compilan shaders: no cuentan
+  const fijarEscala = (e) => { escala = e; renderer.setPixelRatio(e); post.setSize(innerWidth, innerHeight) }
+  const escalones = [
+    { bajar: () => post.bloom(false), subir: () => post.bloom(true) },
+    { bajar: () => { renderer.shadowMap.enabled = false }, subir: () => { renderer.shadowMap.enabled = true } },
+  ]
+  for (let e = tope - 0.25; e >= piso - 1e-6; e -= 0.25) { const antes = e + 0.25; escalones.push({ bajar: () => fijarEscala(e), subir: () => fijarEscala(antes) }) }
   renderer.setPixelRatio(escala)
-  const mostrar = (fps) => { indicador.textContent = `${fps ? Math.round(fps) + ' fps · ' : ''}${escala.toFixed(2)}x${renderer.shadowMap.enabled ? '' : ' · sin sombras'}` }
+  const mostrar = (fps) => {
+    const apagado = [!post.estado.bloom && 'sin bloom', !renderer.shadowMap.enabled && 'sin sombras'].filter(Boolean)
+    indicador.textContent = [fps && `${Math.round(fps)} fps`, `${escala.toFixed(2)}x`, ...apagado].filter(Boolean).join(' · ')
+  }
   mostrar()
   return (dt) => { // solo se llama en cuadros que sí se dibujaron
     if (calentando > 0) { calentando -= dt; return false }
     frames++; acumulado += dt
     if (acumulado < 1) return false
     const fps = frames / acumulado; frames = 0; acumulado = 0
-    const antes = escala + (renderer.shadowMap.enabled ? 10 : 0)
-    if (fps < 50) {
-      holgura = 0
-      if (escala > piso) { escala = Math.max(piso, escala - 0.25); renderer.setPixelRatio(escala) }
-      else if (fps < 42 && renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false }
-    } else if (fps > 58 && escala < tope && ++holgura >= 3) {
-      holgura = 0; escala = Math.min(tope, escala + 0.25); renderer.setPixelRatio(escala)
-    }
+    let cambio = false
+    // Baja solo tras dos segundos lentos seguidos: un tirón suelto (compilar un shader) no cuenta.
+    if (fps < 50) { holgura = 0; if (++lentos >= 2 && nivel < escalones.length) { lentos = 0; escalones[nivel++].bajar(); cambio = true } }
+    else if ((lentos = 0, fps > 58) && nivel > 0 && ++holgura >= 5) { holgura = 0; escalones[--nivel].subir(); cambio = true }
     mostrar(fps)
-    return antes !== escala + (renderer.shadowMap.enabled ? 10 : 0) // true: hay que redibujar (el lienzo se reinició)
+    return cambio // true: hay que redibujar (cambió el lienzo o las sombras)
   }
 }
 
@@ -246,17 +254,20 @@ function iniciar() {
   const sol = luces(escena)
   const objs = construirEscena(escena)
   const camara = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 220)
+  const post = crearPost(renderer, escena, camara)
+  const calidad = crearCalidad(renderer, post, document.getElementById('calidad'))
+  const medirCalidad = new URLSearchParams(location.search).has('fijo') ? () => false : calidad // ?fijo: sin calidad adaptable, para medir
   const etiquetas = crearEtiquetas(document.getElementById('etiquetas'))
   const panel = crearPanel()
-  const medirCalidad = crearCalidad(renderer, document.getElementById('calidad'))
   const raton = { x: 0, y: 0 }, ratonSuave = { x: 0, y: 0 }
   let debug = null
-  if (new URLSearchParams(location.search).has('debug')) { import('./debug.js').then((m) => { debug = m.crearDebug(renderer) }); Object.assign(window, { __TOMAS: TOMAS, __TOMAS_MOVIL: TOMAS_MOVIL }) }
+  if (new URLSearchParams(location.search).has('debug')) { import('./debug.js').then((m) => { debug = m.crearDebug(renderer) }); Object.assign(window, { __TOMAS: TOMAS, __TOMAS_MOVIL: TOMAS_MOVIL, __renderer: renderer, __post: post }) }
   let sucio = true // obliga a dibujar el siguiente cuadro
   addEventListener('pointermove', (ev) => { raton.x = ev.clientX / innerWidth - 0.5; raton.y = ev.clientY / innerHeight - 0.5 })
   // En móvil el texto ocupa la mitad inferior: se abre el lente y se sube la escena.
   const ajustar = () => {
     renderer.setSize(innerWidth, innerHeight, false)
+    post.setSize(innerWidth, innerHeight)
     camara.aspect = innerWidth / innerHeight
     const movil = innerWidth < 600
     camara.fov = movil ? 48 : 32
@@ -269,7 +280,7 @@ function iniciar() {
 
   const actual = { ...tomaEn(0), ...narrativa(0, scroll) }
   const CLAVES = ['abrir', 'salir', 'recorrido', 'fantasma', 'juntar', 'medidor', 'reparto']
-  let previo = performance.now(), reloj = 0, dPrevio = 0, pActual = 0
+  let previo = performance.now(), reloj = 0, dPrevio = 0, pActual = 0, vel = 0, cabeceo = 0, vCabeceo = 0
   const ambiente = !reducirMovimiento // tráfico, nubes, humo y ruta animada
   // Un solo bucle: el ticker de GSAP mueve Lenis, ScrollTrigger y el render de three.
   gsap.ticker.add(() => {
@@ -296,8 +307,12 @@ function iniciar() {
     actual.cam = mezclarV(actual.cam, meta.cam, k); actual.mira = mezclarV(actual.mira, meta.mira, k)
     pActual = mezclar(pActual, p, k)
     ratonSuave.x = mezclar(ratonSuave.x, raton.x * empuje, kr); ratonSuave.y = mezclar(ratonSuave.y, raton.y * empuje, kr)
-    const { d, plan, resaltes } = aplicarEscena(objs, actual, pActual)
-    const rapidez = limitar(Math.abs(d - dPrevio) / Math.max(dt, 1e-3) / 8); dPrevio = d
+    const { d, plan, resaltes } = aplicarEscena(objs, actual, pActual, cabeceo)
+    // Suspensión: la caja cabecea un poco al arrancar y al frenar (resorte amortiguado sobre la aceleración).
+    const v = (d - dPrevio) / Math.max(dt, 1e-3), acel = (v - vel) / Math.max(dt, 1e-3); vel = v; dPrevio = d
+    const inclinar = reducirMovimiento ? 0 : limitar(-acel * 0.0035, -0.035, 0.035)
+    vCabeceo += ((inclinar - cabeceo) * 90 - vCabeceo * 9) * dt; cabeceo += vCabeceo * dt
+    const rapidez = limitar(Math.abs(v) / 8)
     if (ambiente) { objs.animarEntorno(reloj, dt, actual.mira[0]); objs.humo(dt, objs.camion, rapidez) }
     animarRuta(objs.ruta, { avance: d / RUTA.largo, t: ambiente ? reloj : 0, cargado: plan.cargado })
     camara.position.set(actual.cam[0] + ratonSuave.x * 1.2, actual.cam[1] - ratonSuave.y * 0.6, actual.cam[2])
@@ -309,7 +324,7 @@ function iniciar() {
     sol.position.set(actual.mira[0] - 8, 30, actual.mira[2] + 18); sol.target.position.set(actual.mira[0] + 4, 0, actual.mira[2])
     if (escenaCambia || sucio) renderer.shadowMap.needsUpdate = true
     debug?.antes()
-    renderer.render(escena, camara)
+    post.render(dt)
     debug?.despues()
     moverEtiquetas(etiquetas, objs, actual, pActual, camara)
     panel(actual, plan, resaltes)

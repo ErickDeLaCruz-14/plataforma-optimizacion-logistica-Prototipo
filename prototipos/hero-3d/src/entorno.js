@@ -3,6 +3,7 @@
 // es ambiente: no proyecta sombras reales (usa manchas falsas) para no recalcular el mapa de sombras.
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 // Medidas de las calles (metros). El camión va por el carril z = 0 hacia +x.
 export const AVENIDA = { x0: -12, x1: 220, z0: -5.4, z1: 1.8 } // carril del camión: -1.8..1.8; contrario: -5.4..-1.8
@@ -30,16 +31,42 @@ function texturaMancha() {
 }
 export const MANCHA = texturaMancha()
 
+// Texturas generadas en canvas (sin imágenes): grano y parches en el asfalto, juntas y grano en la acera.
+function texturaCanvas(tam, dibujar) {
+  const c = document.createElement('canvas'); c.width = c.height = tam
+  dibujar(c.getContext('2d'), tam, mulberry(tam))
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8
+  return t
+}
+const TEX_ASFALTO = texturaCanvas(256, (g, n, azar) => {
+  g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, n, n)
+  for (let i = 0; i < 4; i++) { // parches de reparación, apenas más oscuros
+    g.fillStyle = `rgba(40,44,50,${0.03 + azar() * 0.04})`
+    g.beginPath(); g.ellipse(azar() * n, azar() * n, 12 + azar() * 26, 6 + azar() * 12, azar() * 3, 0, Math.PI * 2); g.fill()
+  }
+  for (let i = 0; i < 5000; i++) { const v = azar() > 0.5 ? 255 : 0; g.fillStyle = `rgba(${v},${v},${v},${0.05 + azar() * 0.09})`; g.fillRect(azar() * n, azar() * n, 1.4, 1.4) }
+})
+const TEX_ACERA = texturaCanvas(128, (g, n, azar) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, n, n)
+  for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(0,0,0,${azar() * 0.06})`; g.fillRect(azar() * n, azar() * n, 1.2, 1.2) }
+  g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 2; g.strokeRect(0, 0, n, n) // junta entre losas
+})
+// Material con la textura repetida cada `cada` metros sobre un plano de w × d.
+const conTextura = (base, tex, w, d, cada, extra) => { const t = tex.clone(); t.repeat.set(w / cada, d / cada); return std(base, { map: t, ...extra }) }
+
 function calles(escena) {
-  const asfalto = std('#5a5f66', { roughness: 0.95 })
-  const acera = std('#cdc9bf')
+  const { x0, x1, z0, z1 } = AVENIDA
+  const asfalto = conTextura('#5f646b', TEX_ASFALTO, x1 - x0, z1 - z0, 9, { roughness: 0.95 })
+  const asfaltoT = conTextura('#5f646b', TEX_ASFALTO, TRANSVERSAL.x1 - TRANSVERSAL.x0, TRANSVERSAL.z1 - TRANSVERSAL.z0, 9, { roughness: 0.95 })
+  const acera = conTextura('#d3cfc4', TEX_ACERA, x1 - TRANSVERSAL.x1, 2.2, 2.2)
+  const aceraT = conTextura('#d3cfc4', TEX_ACERA, 1.8, TRANSVERSAL.z1 - TRANSVERSAL.z0, 1.8)
   const bordillo = std('#e6e2d8', { roughness: 0.8 })
   const pasto = std('#7fa968')
-  const { x0, x1, z0, z1 } = AVENIDA
   const largo = x1 - x0, cx = (x0 + x1) / 2
   escena.add(plano(largo, z1 - z0, asfalto, cx, 0.012, (z0 + z1) / 2))
   const t = TRANSVERSAL
-  escena.add(plano(t.x1 - t.x0, t.z1 - t.z0, asfalto, (t.x0 + t.x1) / 2, 0.011, 0))
+  escena.add(plano(t.x1 - t.x0, t.z1 - t.z0, asfaltoT, (t.x0 + t.x1) / 2, 0.011, 0))
 
   // Aceras con bordillo a ambos lados de la avenida (empiezan donde termina la transversal).
   const ax0 = t.x1, alargo = x1 - ax0, acx = (ax0 + x1) / 2
@@ -53,7 +80,7 @@ function calles(escena) {
   // Aceras de la transversal (lado oeste, donde están los almacenes).
   const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, t.z1 - t.z0), bordillo)
   b2.position.set(t.x0 - 0.11, 0.08, 0); escena.add(b2)
-  escena.add(plano(1.8, t.z1 - t.z0, acera, t.x0 - 1.12, 0.14, 0))
+  escena.add(plano(1.8, t.z1 - t.z0, aceraT, t.x0 - 1.12, 0.14, 0))
 
   // Marcas viales: línea central discontinua, bordes continuos, paso de cebra y flecha de giro.
   const blanca = new THREE.MeshBasicMaterial({ color: '#ffffff' })
@@ -155,6 +182,62 @@ function arboles(escena) {
   escena.add(copa, tronco)
 }
 
+// Palmas: tronco curvo y penacho de hojas caídas, instanciadas (dos draw calls para todas).
+function palmas(escena) {
+  const puntos = []
+  for (let x = 18; x < 130; x += 11) puntos.push([x, AVENIDA.z1 + 4.6]) // franja verde del lado de la cámara (lejos del camión estacionado: no lo tapan)
+  for (const z of [-31, -22, -9]) puntos.push([-6.2, z]) // lado este de la transversal (no cerca del inicio: taparían el hero)
+  puntos.push([-15.5, -60.5], [-21, -52], [-14, -43])                          // junto al colmado y la entrada
+  const azar = mulberry(44)
+  const tronco = new THREE.CylinderGeometry(0.11, 0.17, 1, 7, 6, true)
+  tronco.translate(0, 0.5, 0)
+  const pos = tronco.attributes.position
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); pos.setX(i, pos.getX(i) + y * y * 0.55) } // curva suave hacia +x
+  tronco.computeVertexNormals()
+  const hoja = new THREE.ConeGeometry(0.32, 2.3, 4, 1)
+  hoja.scale(1, 1, 0.18); hoja.translate(0, 1.15, 0); hoja.rotateZ(-1.9) // hoja que sale del penacho y cae
+  const hojas = []
+  for (let k = 0; k < 8; k++) { const h = hoja.clone(); h.rotateY((k / 8) * Math.PI * 2 + (k % 2) * 0.2); hojas.push(h) }
+  const penacho = mergeGeometries(hojas)
+  const troncos = new THREE.InstancedMesh(tronco, std('#8a7458', { roughness: 0.9 }), puntos.length)
+  const copas = new THREE.InstancedMesh(penacho, std('#5d9a4c', { flatShading: true, roughness: 0.8 }), puntos.length)
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler()
+  puntos.forEach(([x, z], i) => {
+    const alto = 5.2 + azar() * 2.2, giro = azar() * Math.PI * 2
+    q.setFromEuler(e.set(0, giro, 0))
+    m.compose(p.set(x, 0, z), q, s.set(1, alto, 1)); troncos.setMatrixAt(i, m)
+    // La punta del tronco queda 0.55 m hacia su +x local (la escala solo estira en y).
+    const tope = new THREE.Vector3(0.55, alto, 0).applyQuaternion(q)
+    q.setFromEuler(e.set(0, giro + azar(), 0))
+    m.compose(p.set(x + tope.x, tope.y, z + tope.z), q, s.setScalar(0.9 + azar() * 0.3)); copas.setMatrixAt(i, m)
+  })
+  troncos.castShadow = copas.castShadow = true
+  escena.add(troncos, copas)
+}
+
+// Colmado de esquina junto al inicio de la ruta: local bajo, toldo a rayas, cajas de refresco y una mesa con sillas.
+// Colores genéricos, sin letreros ni marcas.
+function colmado(escena) {
+  const g = new THREE.Group()
+  const add = (geo, mat, x, y, z, sombra = true) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = sombra; o.receiveShadow = true; g.add(o); return o }
+  add(new RoundedBoxGeometry(5, 3, 4.4, 1, 0.03), std('#f3d27a', { roughness: 0.85 }), 0, 1.5, 0)
+  add(new THREE.BoxGeometry(5.3, 0.16, 4.7), std('#9aa1a8', { roughness: 0.5, metalness: 0.4 }), 0, 3.08, 0)
+  add(new THREE.BoxGeometry(0.06, 1.9, 3.2), std('#4a3a2c'), 2.53, 1.05, 0, false) // mostrador abierto a la calle
+  // Toldo a rayas rojas y blancas, inclinado hacia la acera.
+  const rayas = texturaCanvas(64, (c, n) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#c8323b'; c.fillRect(0, (i * n) / 8, n, n / 8) } })
+  rayas.repeat.set(1, 1)
+  const toldo = add(new THREE.BoxGeometry(1.5, 0.05, 4.6), std('#ffffff', { map: rayas }), 3.15, 2.55, 0)
+  toldo.rotation.z = -0.32
+  const caja = new THREE.BoxGeometry(0.45, 0.3, 0.32)
+  const rojo = std('#b52a2f'), amarillo = std('#e8b923')
+  for (let i = 0; i < 6; i++) add(caja, i % 3 ? rojo : amarillo, 3.0, 0.15 + Math.floor(i / 2) * 0.3, -1.6 + (i % 2) * 0.36)
+  add(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 16), std('#f4f4f2'), 3.6, 0.72, 1.2)
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 8), std('#cfd3d8'), 3.6, 0.36, 1.2)
+  for (const dz of [-0.6, 0.6]) add(new THREE.BoxGeometry(0.38, 0.45, 0.38), std('#2e6fb5', { roughness: 0.6 }), 3.6, 0.23, 1.2 + dz)
+  g.position.set(-17.5, 0, -57.5)
+  escena.add(g)
+}
+
 // Almacén de cada empresa detrás de su carga, con la franja del color de la empresa.
 export function almacenes(escena, empresas, colores) {
   const muro = std('#dcdad3', { roughness: 0.7 })
@@ -173,18 +256,31 @@ export function almacenes(escena, empresas, colores) {
   }
 }
 
-// Carro sencillo: carrocería, cabina de vidrio, banda de ruedas y mancha de sombra falsa.
-function carro(color) {
+// Vehículos sencillos: carro, guagua (minibús de ruta) y motor. Carrocería, vidrios, ruedas y sombra falsa.
+const MEDIDAS = {
+  carro: { cuerpo: [2.7, 0.62, 1.32], cabina: [1.45, 0.5, 1.18, -0.15], ruedas: [2.0, 0.42, 1.38], sombra: [3.4, 2] },
+  guagua: { cuerpo: [4.6, 1.3, 1.7], cabina: [4.3, 0.5, 1.74, 0.05], ruedas: [3.6, 0.48, 1.76], sombra: [5.4, 2.5] },
+}
+function vehiculo(color, tipo = 'carro') {
   const g = new THREE.Group()
-  const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(2.7, 0.62, 1.32, 2, 0.16), std(color, { roughness: 0.3, metalness: 0.35 }))
-  cuerpo.position.y = 0.55
-  const cabina = new THREE.Mesh(new RoundedBoxGeometry(1.45, 0.5, 1.18, 2, 0.14), std('#24303d', { roughness: 0.12, metalness: 0.6 }))
-  cabina.position.set(-0.15, 1.05, 0)
-  const ruedas = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.42, 1.38), std('#1b1d21'))
+  const sombra = (w, d, op) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: MANCHA, color: '#000000', transparent: true, opacity: op, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = 0.03; return o }
+  if (tipo === 'motor') {
+    const llanta = new THREE.TorusGeometry(0.26, 0.07, 6, 14), negro = std('#1b1d21')
+    for (const x of [-0.55, 0.55]) { const r = new THREE.Mesh(llanta, negro); r.position.set(x, 0.3, 0); g.add(r) }
+    const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(1.0, 0.32, 0.3, 1, 0.1), std(color, { roughness: 0.35, metalness: 0.3 })); cuerpo.position.set(0, 0.62, 0)
+    const piloto = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.62, 0.36, 1, 0.12), std('#3b4250')); piloto.position.set(-0.12, 1.08, 0)
+    const casco = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), std('#e9ecef', { roughness: 0.3 })); casco.position.set(-0.08, 1.5, 0)
+    g.add(cuerpo, piloto, casco, sombra(1.8, 0.9, 0.16))
+    return g
+  }
+  const M = MEDIDAS[tipo]
+  const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(...M.cuerpo, 2, 0.16), std(color, { roughness: 0.3, metalness: 0.35 }))
+  cuerpo.position.y = 0.24 + M.cuerpo[1] / 2
+  const cabina = new THREE.Mesh(new RoundedBoxGeometry(M.cabina[0], M.cabina[1], M.cabina[2], 2, 0.14), std('#24303d', { roughness: 0.12, metalness: 0.6 }))
+  cabina.position.set(M.cabina[3], cuerpo.position.y + (tipo === 'guagua' ? 0.22 : M.cuerpo[1] / 2 + 0.24), 0)
+  const ruedas = new THREE.Mesh(new THREE.BoxGeometry(...M.ruedas), std('#1b1d21'))
   ruedas.position.y = 0.26
-  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: MANCHA, color: '#000000', transparent: true, opacity: 0.18, depthWrite: false }))
-  sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.03
-  g.add(cuerpo, cabina, ruedas, sombra)
+  g.add(cuerpo, cabina, ruedas, sombra(...M.sombra, 0.18))
   return g
 }
 
@@ -208,9 +304,10 @@ function trafico(escena) {
   const colores = ['#f5f5f3', '#b3262e', '#2e5c9a', '#9ea4ab', '#e8b923', '#1f2328', '#3f7d4e']
   const rec = RECORRIDOS.map(prepararRecorrido)
   const carros = []
-  const reparto = [[0, 0], [0, 0.36], [0, 0.7], [1, 0.1], [1, 0.45], [1, 0.8]]
-  reparto.forEach(([ir, fase], i) => {
-    const g = carro(colores[i % colores.length])
+  // [recorrido, fase, tipo]: carros, una guagua y dos motores.
+  const reparto = [[0, 0], [0, 0.36, 'guagua'], [0, 0.7], [0, 0.55, 'motor'], [1, 0.1], [1, 0.45], [1, 0.8], [1, 0.27, 'motor']]
+  reparto.forEach(([ir, fase, tipo], i) => {
+    const g = vehiculo(tipo === 'guagua' ? '#f4f1ea' : colores[i % colores.length], tipo)
     escena.add(g)
     carros.push({ g, r: rec[ir], fase, rumbo: null })
   })
@@ -262,6 +359,8 @@ export function crearEntorno(escena) {
   postes(escena)
   edificios(escena)
   arboles(escena)
+  palmas(escena)
+  colmado(escena)
   const moverTrafico = trafico(escena)
   const moverNubes = nubes(escena)
   return (t, dt, centroX) => { moverTrafico(t, dt); moverNubes(t, dt, centroX) }
