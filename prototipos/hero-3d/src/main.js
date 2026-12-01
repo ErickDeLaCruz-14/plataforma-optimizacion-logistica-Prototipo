@@ -1,6 +1,8 @@
 // Motor del prototipo: el scroll dirige la cámara y el estado de la escena (guion de 5 tomas).
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import gsap from 'gsap'
+import { crearScroll } from './scroll.js'
 import { construirEscena, luces, animarRutas, EMPRESAS, COLORES } from './escena.js'
 
 const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -34,17 +36,6 @@ function crearRenderer(lienzo) {
 
 function webglDisponible() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
-}
-
-// Progreso continuo 0..4 según qué sección ocupa el centro de la pantalla.
-function progresoScroll(secciones) {
-  const centro = innerHeight / 2
-  for (let i = 0; i < secciones.length - 1; i++) {
-    const a = secciones[i].getBoundingClientRect(), b = secciones[i + 1].getBoundingClientRect()
-    const ca = a.top + a.height / 2, cb = b.top + b.height / 2
-    if (centro <= cb) return i + limitar((centro - ca) / (cb - ca))
-  }
-  return secciones.length - 1
 }
 
 function tomaEn(p) {
@@ -150,6 +141,7 @@ function crearCalidad(renderer, indicador) {
 }
 
 function iniciar() {
+  const scroll = crearScroll({ reducirMovimiento })
   const lienzo = document.getElementById('escena')
   if (!webglDisponible()) { document.documentElement.classList.add('sin-3d'); document.getElementById('respaldo').hidden = false; return }
   const renderer = crearRenderer(lienzo)
@@ -161,7 +153,6 @@ function iniciar() {
   const sol = luces(escena)
   const objs = construirEscena(escena)
   const camara = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 200)
-  const secciones = [...document.querySelectorAll('[data-paso]')]
   const etiquetas = crearEtiquetas(document.getElementById('etiquetas'))
   const medirCalidad = crearCalidad(renderer, document.getElementById('calidad'))
   const raton = { x: 0, y: 0 }, ratonSuave = { x: 0, y: 0 }
@@ -185,9 +176,11 @@ function iniciar() {
   const actual = { ...tomaEn(0) }
   let previo = performance.now(), reloj = 0, xCamion = 0
   const ambiente = !reducirMovimiento // tráfico, nubes, humo y rutas animadas
-  renderer.setAnimationLoop((ahora) => {
+  // Un solo bucle: el ticker de GSAP mueve Lenis, ScrollTrigger y el render de three.
+  gsap.ticker.add(() => {
+    const ahora = performance.now()
     const dt = Math.min(0.1, (ahora - previo) / 1000); previo = ahora
-    const meta = tomaEn(progresoScroll(secciones))
+    const meta = tomaEn(scroll.progreso())
     const k = reducirMovimiento ? 1 : 1 - Math.exp(-dt * 5)
     // Cuánto falta para llegar a la toma: si es casi nada, no se redibuja (ahorra GPU y batería).
     let falta = Math.abs(meta.reunir - actual.reunir) + Math.abs(meta.abrir - actual.abrir) + Math.abs(meta.salir - actual.salir)

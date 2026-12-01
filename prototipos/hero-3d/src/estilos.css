@@ -15,9 +15,8 @@
   --mono: "JetBrains Mono", ui-monospace, monospace;
 }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+html { scroll-padding-top: 0; }
 body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.55 var(--sans); overflow-x: clip; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 #escena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
 #etiquetas { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
@@ -46,7 +45,11 @@ body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.55
 :focus-visible { outline: 2px solid #a60321; outline-offset: 2px; }
 
 main { position: relative; z-index: 2; }
-.tramo { min-height: 100vh; display: flex; align-items: center; padding: 96px max(5vw, 16px) 48px; }
+.tramo { height: 210vh; }
+.tramo:last-child { height: 140vh; }
+/* El panel queda fijo mientras se recorre su sección: esa es la "pausa" de cada paso. */
+.tramo__fijo { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; padding: 96px max(5vw, 16px) 48px; }
+@media (prefers-reduced-motion: reduce) { .tramo { height: auto; } .tramo__fijo { position: static; min-height: 100vh; } }
 .panel { width: min(440px, 100%); background: var(--blanco); border: 1px solid var(--borde); border-radius: 10px; padding: 28px 28px 24px; }
 .panel--hero { width: min(520px, 100%); background: transparent; border: 0; padding: 0; position: relative; z-index: 0; }
 /* Velo suave detrás del titular para que las cajas del fondo no compitan con el texto. */
@@ -94,7 +97,7 @@ i.c-a, i.c-b, i.c-c { display: inline-block; width: 14px; height: 14px; border-r
 
 @media (max-width: 900px) {
   .barra nav a:not(.boton) { display: none; }
-  .tramo { align-items: flex-end; padding-bottom: 32px; }
+  .tramo__fijo { align-items: flex-end; padding-bottom: 32px; }
   .panel { background: rgb(255 255 255 / .96); }
   .panel--hero { background: rgb(242 242 242 / .9); padding: 16px; border-radius: 10px; }
 }
@@ -106,3 +109,14 @@ i.c-a, i.c-b, i.c-c { display: inline-block; width: 14px; height: 14px; border-r
 
 /* En móvil el panel ya muestra los montos: solo quedan las etiquetas cortas de zona. */
 @media (max-width: 600px) { .etiqueta:not(.etiqueta--zona) { display: none; } .etiqueta--zona { font-size: 12px; padding: 4px 9px; } }
+
+/* Indicador de pasos: botones a la derecha; el número siempre visible, el nombre al pasar o enfocar. */
+.pasos { position: fixed; right: max(2vw, 12px); top: 50%; transform: translateY(-50%); z-index: 4; display: flex; flex-direction: column; gap: 6px; }
+.pasos button { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 36px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px var(--sans); color: var(--tinta); }
+.pasos__num { order: 2; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blanco); border: 1px solid var(--borde); font: 700 12px var(--mono); transition: background .2s ease-out, color .2s ease-out, border-color .2s ease-out; }
+.pasos__nombre { background: var(--blanco); border: 1px solid var(--borde); border-radius: 6px; padding: 3px 8px; opacity: 0; transform: translateX(6px); transition: opacity .2s ease-out, transform .2s ease-out; pointer-events: none; }
+.pasos button:hover .pasos__nombre, .pasos button:focus-visible .pasos__nombre, .pasos button[aria-current] .pasos__nombre { opacity: 1; transform: none; }
+.pasos button[aria-current] .pasos__num { background: var(--rojo-700); border-color: var(--rojo-700); color: var(--blanco); }
+.pasos button:focus-visible { outline: none; }
+.pasos button:focus-visible .pasos__num { outline: 2px solid #a60321; outline-offset: 2px; }
+@media (max-width: 900px) { .pasos { top: 88px; transform: none; gap: 4px; } .pasos__nombre { display: none; } .pasos button { min-height: 32px; } .pasos__num { width: 26px; height: 26px; } }
