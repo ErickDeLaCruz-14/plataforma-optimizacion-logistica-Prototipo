@@ -1,0 +1,73 @@
+# Notas de mejora del hero 3D
+
+## Cómo se mide
+
+- Abre la página con `?debug` (por ejemplo `http://localhost:5173/?debug`). Arriba a la derecha aparece un panel con fps, peor cuadro, draw calls, triángulos, geometrías, texturas y shaders. Sin `?debug`, el código del panel no se carga.
+- Las mediciones se hacen con Playwright en dos tamaños: 1440×900 y 390×844. En cada paso se centra la sección y se esperan 2 s; después se hace un scroll completo con la rueda.
+- Equipo: portátil con gráficos integrados AMD Radeon 660M y pantalla de 60 Hz, así que 60 fps es el techo.
+- Cuidado al medir: si otra ventana tapa la del navegador, Chrome limita la página a 1 fps. Hay que traer la ventana al frente antes de cada medición.
+
+## Línea base (antes de la fase 1), three 0.180
+
+| | 1440×900 | 390×844 |
+|---|---|---|
+| fps en reposo, en cada paso | 60 (peor cuadro 17–19 ms) | 60 (peor cuadro 18–20 ms) |
+| fps durante el scroll | mínimo 43, casi siempre 60 | 54–60 |
+| draw calls | 198 (hero) a 256 (consolidar) | 170 a 256 |
+| triángulos | 30k a 52k | 22k a 52k |
+| resolución | 1.50x | 1.50x |
+| peso de `prototipo.html` | 538 kB (140 kB en gzip) | |
+| consola | solo un 404 del favicon | |
+
+Lectura: el rendimiento sobra en este equipo, pero hay 200–250 draw calls para una escena pequeña, porque cada pieza del camión es una malla aparte. Ahí hay margen para pagar los efectos nuevos (Fase 5).
+
+## Plan
+
+### Fase 1: narrativa de scroll
+- Agregar `gsap` (con ScrollTrigger y SplitText) y `lenis`. Lenis se sincroniza con ScrollTrigger: `lenis.on('scroll', ScrollTrigger.update)` y `gsap.ticker` llama a `lenis.raf`. El render de three también pasa al `gsap.ticker`, para tener un solo bucle.
+- El progreso de 0 a 4 sale de un ScrollTrigger por sección, con scrub, en vez de medir el DOM en cada cuadro.
+- Cada sección tiene entrada, pausa y salida: el panel entra al llegar, se queda quieto en la meseta central y sale. La cámara llega a su toma antes de la pausa.
+- Títulos con SplitText por línea: suben 12 px con un desvanecido corto, sin rebote.
+- Indicador de 5 pasos a la derecha: botones `aria-current` que llevan a cada paso con `lenis.scrollTo`, y que se pueden usar con teclado.
+- Snap suave al paso más cercano solo cuando el scroll se detiene, sin bloquear la rueda.
+- Con `prefers-reduced-motion`: sin Lenis, sin snap ni SplitText, y la cámara salta directo a la toma.
+- Verificación: capturas de los 5 pasos, la consola y los fps en scroll.
+
+### Fase 2: mostrar el producto
+- Mapa nuevo: los tres almacenes quedan al sur de la avenida, a lo largo de la calle transversal, en el orden Haina → Herrera → Los Alcarrizos. El camión entra por la transversal, se detiene en cada almacén, gira a la avenida y se estaciona. El recorrido se define con una sola curva (`CatmullRomCurve3`) que comparten el camión y la línea luminosa.
+- Paso 1: el scroll mueve al camión por la ruta, y la ruta se va trazando detrás de él como una cinta con brillo hecha con un shader propio (al estilo de Madar). En cada parada, las cajas de esa empresa saltan en arco a la caja abierta.
+- Antes contra después: en el paso 2, tres camiones translúcidos con un tercio de carga cada uno se funden en el camión real. El panel lo cuenta: "3 viajes con 33 % → 1 viaje con 72 %".
+- Ocupación: un medidor 3D dentro de la caja, un plano de nivel teal que sube hasta el 72 %, sincronizado con las barras del panel. Los contadores suben con el scroll.
+- Reparto: al entrar en el paso 3, cada empresa se ilumina a su turno (sus cajas en 3D y su fila en el panel) mientras su monto cuenta hacia arriba. El ahorro de RD$ 1,216 cierra con un pulso amarillo.
+- Cifra nueva: km recorridos, sacados de la longitud de la curva y escalados, marcada como "dato simulado".
+
+### Fase 3: fidelidad visual
+- `postprocessing` (pmndrs) con N8AO para la oclusión ambiental, SMAA y un bloom selectivo con umbral alto (solo lo emisivo: faros, calaveras y lámparas).
+- Escalones de calidad: primero se apaga el bloom, después el AO, después las sombras y por último baja la resolución.
+- Asfalto, concreto y zinc con grano y parches generados en canvas, sin imágenes. Sombras de contacto falsas debajo del camión y de los carros.
+- Luz de mañana tropical, con el sol más cálido y algo de calima. Palmas, un colmado, guaguas y motores, todo en el mismo estilo low-poly limpio.
+- Camión: vidrios con reflejo del entorno, limpiaparabrisas, y una suspensión que cabecea al arrancar y frenar (según la aceleración en la curva).
+
+### Fase 4: interacción
+- Al pasar el mouse o tocar una fila de empresa, se resaltan sus cajas y su almacén. Con raycaster, al pasar sobre una caja o un almacén se resalta su fila.
+- Hero: órbita limitada al arrastrar, con retorno elástico, y parallax de mouse.
+- Foco visible en todo lo interactivo.
+
+### Fase 5: rendimiento
+- Unir las mallas estáticas del camión por material con `BufferGeometryUtils.mergeGeometries`, y lo mismo con las piezas fijas del entorno. Objetivo: menos de 80 draw calls.
+- Pausar el render con `visibilitychange` y cuando no hay movimiento.
+- Medir de nuevo y anotar el antes y el después.
+
+### Fase 6: móvil, accesibilidad y respaldo
+- Revisar `TOMAS_MOVIL` para la ruta nueva: texto abajo, escena arriba.
+- Contraste AA, `aria` en el indicador y `prefers-reduced-motion` en todo.
+- Sin WebGL: imagen fija del momento clave, generada desde la escena y guardada como webp dentro del HTML.
+
+### Fase 7: la landing alrededor del hero
+- Después de la salida: contadores (datos simulados), proceso en 3 pasos, beneficios en dos columnas (empresas y transportistas), preguntas frecuentes y cierre con CTA.
+- Mapa de puntos del Gran Santo Domingo en SVG, con pines que laten en Haina, Herrera y Los Alcarrizos, e insignia circular giratoria. Botón "Rastrear envío" en la barra.
+- Espacio vacío marcado "Espacio para testimonios reales".
+
+## Registro de mediciones
+
+(se completa al terminar cada fase)

@@ -165,6 +165,8 @@ function iniciar() {
   const etiquetas = crearEtiquetas(document.getElementById('etiquetas'))
   const medirCalidad = crearCalidad(renderer, document.getElementById('calidad'))
   const raton = { x: 0, y: 0 }, ratonSuave = { x: 0, y: 0 }
+  let debug = null
+  if (new URLSearchParams(location.search).has('debug')) import('./debug.js').then((m) => { debug = m.crearDebug(renderer) })
   let sucio = true // obliga a dibujar el siguiente cuadro
   addEventListener('pointermove', (ev) => { raton.x = ev.clientX / innerWidth - 0.5; raton.y = ev.clientY / innerHeight - 0.5 })
   // En móvil el texto ocupa la mitad inferior: se abre el lente y se sube la escena.
@@ -211,7 +213,9 @@ function iniciar() {
     // El sol y su sombra acompañan a lo que se está mirando.
     sol.position.set(actual.mira[0] - 8, 30, 18); sol.target.position.set(actual.mira[0] + 4, 0, 0)
     if (escenaCambia || sucio) renderer.shadowMap.needsUpdate = true
+    debug?.antes()
     renderer.render(escena, camara)
+    debug?.despues()
     moverEtiquetas(etiquetas, objs, actual, camara)
     sucio = medirCalidad(dt)
   })
