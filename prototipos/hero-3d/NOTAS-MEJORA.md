@@ -77,6 +77,17 @@ Lectura: el rendimiento sobra en este equipo, pero hay 200–250 draw calls para
 | 2 | 60 · 18–19 ms · 150–244 · 21–52k; en el "antes contra después" 635 · 99k | Las tres copias del camión triplican los draw calls durante ese momento. Se resuelve en la Fase 5 uniendo geometrías. |
 
 | 3 | 60 · 17–22 ms · 212–261 · 35–58k (bloom y SMAA a 1.5x) | Postproceso con `postprocessing` (unos 30 kB en gzip). |
+| 4 | igual que la 3 | Raycast una vez por cuadro y solo con mouse; la órbita no agrega draw calls. |
+| 5 | 60 · 18–21 ms · 106–219; en el "antes contra después" 335 (antes 635) | Piezas fijas del camión y de cada rueda unidas por material con `mergeGeometries`. |
+
+Móvil (390×844, CPU frenada 4x para simular gama media): hero a 62 fps. En la ruta y en el "antes contra después" bajó a 41–48 fps; la calidad apagó bloom y sombras y bajó a 1.0x, y volvió a 62 fps. Nunca bajó de 30.
+
+Peso: `postprocessing` pesa más de lo que estimé al principio (unos 75 kB en gzip, con los shaders de SMAA y bloom). `prototipo.html` queda en unos 935 kB (292 kB en gzip), por debajo de los 2 MB, y sigue funcionando sin internet (las fuentes de Google son opcionales: sin red se usan las del sistema).
+
+### Decisiones de la Fase 5
+- Los draw calls que quedan son sobre todo el pase de sombras (cada objeto que proyecta sombra se dibuja dos veces) y los vehículos del tráfico. Bajar de 80 obligaría a quitar sombras o a unir el tráfico en `BatchedMesh`, y en este equipo ya no hace falta.
+- El render se pausa solo cuando la pestaña no está visible: el ticker de GSAP usa `requestAnimationFrame` y el navegador lo detiene.
+- No probé `WebGPURenderer`: el postproceso de pmndrs es solo WebGL, y con WebGPU habría que rehacerlo en TSL.
 
 ### Decisiones de la Fase 3
 - **Sin oclusión ambiental.** Probé N8AO (media resolución, modo Performance): con la niebla de distancia y las piezas transparentes de la escena (techo y pared de la caja, etiquetas de la ruta), la imagen quedaba lavada. Combinado con el bloom, llegaba a quedar blanca. Cambiar la corrección de gamma no lo arreglaba. GTAO es de la otra cadena de postproceso (la de three), así que tampoco encaja sin rehacer el pipeline. El contacto con el piso lo dan las sombras reales y las manchas bajo el camión y los carros.

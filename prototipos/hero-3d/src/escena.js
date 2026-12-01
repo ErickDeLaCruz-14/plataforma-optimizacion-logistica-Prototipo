@@ -2,6 +2,7 @@
 // Unidades en metros. El camión mira hacia +x; la cámara lo ve desde +z.
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { crearEntorno, almacenes, MANCHA } from './entorno.js'
 
 export const COLORES = { rojo: '#82031a', a: '#09535d', b: '#15bfd5', c: '#a2ecf6', tinta: '#20242c', fondo: '#f2f2f2', cielo: '#dde8f0' }
@@ -296,6 +297,24 @@ function nivel(camion) {
   return { plano, mats: [mat, borde.material], alto: CAJA_Y.max - CAJA_Y.min }
 }
 
+// Une en una sola malla por material las piezas fijas de un grupo: cada pieza suelta cuesta un draw call.
+// Las que se animan (excluir) o tienen hijos se quedan como están.
+function fusionar(grupo, excluir = []) {
+  const porMaterial = new Map()
+  for (const m of grupo.children) {
+    if (!m.isMesh || m.children.length || excluir.includes(m)) continue
+    porMaterial.set(m.material, [...(porMaterial.get(m.material) ?? []), m])
+  }
+  for (const [mat, mallas] of porMaterial) {
+    if (mallas.length < 2) continue
+    const geos = mallas.map((m) => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix).toNonIndexed() })
+    const unida = new THREE.Mesh(mergeGeometries(geos), mat)
+    unida.castShadow = mallas.some((m) => m.castShadow); unida.receiveShadow = true
+    for (const m of mallas) grupo.remove(m)
+    grupo.add(unida)
+  }
+}
+
 export function construirEscena(escena) {
   piso(escena)
   const animarEntorno = crearEntorno(escena)
@@ -307,6 +326,8 @@ export function construirEscena(escena) {
   const contacto = new THREE.Mesh(new THREE.PlaneGeometry(11, 3.6), new THREE.MeshBasicMaterial({ map: MANCHA, color: '#000000', transparent: true, opacity: 0.32, depthWrite: false }))
   contacto.rotation.x = -Math.PI / 2; contacto.position.set(0.6, 0.035, 0); contacto.renderOrder = 1
   camion.add(contacto)
+  fusionar(camion, [paredes.techo, paredes.frente, contacto])
+  for (const r of llantas) fusionar(r)
   escena.add(camion)
   const listaCajas = cajas(escena)
   const matEmpresa = Object.fromEntries(listaCajas.map((c) => [c.empresa, c.malla.material]))
