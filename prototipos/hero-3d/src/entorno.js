@@ -31,10 +31,10 @@ function texturaMancha() {
 export const MANCHA = texturaMancha()
 
 function calles(escena) {
-  const asfalto = std('#c3c7ce', { roughness: 0.95 })
-  const acera = std('#e2e2df')
-  const bordillo = std('#d2d3d0', { roughness: 0.8 })
-  const pasto = std('#dbe3da')
+  const asfalto = std('#5a5f66', { roughness: 0.95 })
+  const acera = std('#cdc9bf')
+  const bordillo = std('#e6e2d8', { roughness: 0.8 })
+  const pasto = std('#7fa968')
   const { x0, x1, z0, z1 } = AVENIDA
   const largo = x1 - x0, cx = (x0 + x1) / 2
   escena.add(plano(largo, z1 - z0, asfalto, cx, 0.012, (z0 + z1) / 2))
@@ -57,7 +57,7 @@ function calles(escena) {
 
   // Marcas viales: línea central discontinua, bordes continuos, paso de cebra y flecha de giro.
   const blanca = new THREE.MeshBasicMaterial({ color: '#ffffff' })
-  const amarilla = new THREE.MeshBasicMaterial({ color: '#f2c14e' })
+  const amarilla = new THREE.MeshBasicMaterial({ color: '#f0b429' })
   const n = Math.floor(alargo / 4)
   const guion = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 0.14), amarilla, n)
   const m = new THREE.Matrix4().makeRotationX(-Math.PI / 2)
@@ -78,7 +78,7 @@ function calles(escena) {
 // Postes de luz en la acera del fondo (no tapan el camión desde la cámara).
 function postes(escena) {
   const xs = []; for (let x = -2; x < 200; x += 14) xs.push(x)
-  const metal = std('#9aa0a8', { metalness: 0.6, roughness: 0.4 })
+  const metal = std('#6f757d', { metalness: 0.6, roughness: 0.4 })
   const poste = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.1, 5.6, 10), metal, xs.length)
   const brazo = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, 0.08, 1.6), metal, xs.length)
   const lampara = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.12, 0.28), new THREE.MeshStandardMaterial({ color: '#fff7e0', emissive: '#fff1c4', emissiveIntensity: 0.6 }), xs.length)
@@ -108,9 +108,13 @@ function edificios(escena) {
     lista.push([-30 - azar() * 6, h, z, w, 7])
   }
   const geo = new RoundedBoxGeometry(1, 1, 1, 1, 0.02)
-  const muros = new THREE.InstancedMesh(geo, std('#f6f6f4', { roughness: 0.75 }), lista.length)
-  const techos = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std('#d6d8dc'), lista.length)
-  const ventanas = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std('#b9c3cc', { roughness: 0.3, metalness: 0.2 }), lista.length)
+  // Fachadas en tonos caribeños reales (crema, durazno, terracota, azul y verde claros) y techos de concreto o zinc.
+  const FACHADAS = ['#efe3c8', '#f2c4a0', '#d98c6a', '#a9c8d8', '#b8d8c0', '#f4f1ea', '#e8d39a', '#c9b8d6', '#d7d2c8']
+  const TECHOS = ['#8f949b', '#a7a39b', '#b5562f', '#7d8288']
+  const muros = new THREE.InstancedMesh(geo, std('#ffffff', { roughness: 0.8 }), lista.length)
+  const techos = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std('#ffffff'), lista.length)
+  const ventanas = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), std('#5f84a3', { roughness: 0.15, metalness: 0.4 }), lista.length)
+  const col = new THREE.Color()
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3()
   lista.forEach(([cx, h, cz, w, d], i) => {
     m.compose(p.set(cx, h / 2, cz), q, s.set(w, h, d)); muros.setMatrixAt(i, m)
@@ -120,6 +124,8 @@ function edificios(escena) {
     if (fachadaSur) m.compose(p.set(cx, h * 0.62, cz + d / 2 + 0.02), q, s.set(w * 0.8, Math.min(1.1, h * 0.18), 0.04))
     else m.compose(p.set(cx + w / 2 + 0.02, h * 0.62, cz), q, s.set(0.04, Math.min(1.1, h * 0.18), d * 0.8))
     ventanas.setMatrixAt(i, m)
+    muros.setColorAt(i, col.set(FACHADAS[Math.floor(azar() * FACHADAS.length)]))
+    techos.setColorAt(i, col.set(TECHOS[Math.floor(azar() * TECHOS.length)]))
   })
   for (const o of [muros, techos]) { o.castShadow = true; o.receiveShadow = true; escena.add(o) }
   escena.add(ventanas)
@@ -132,8 +138,10 @@ function arboles(escena) {
   for (let x = 2; x < 200; x += 5 + azar() * 5) puntos.push([x, AVENIDA.z0 - 3.3, 0.8 + azar() * 0.5])
   for (let i = 0; i < 26; i++) puntos.push([-27 - azar() * 14, (azar() - 0.5) * 60, 0.9 + azar() * 0.6])
   for (let x = -6; x < 120; x += 3 + azar() * 4) puntos.push([x, AVENIDA.z1 + 3.9 + (azar() - 0.5) * 1.2, 0.28 + azar() * 0.14]) // arbustos bajos
-  const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std('#9fbfae', { flatShading: true, roughness: 0.85 }), puntos.length)
-  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.12, 1, 6), std('#8c7a68'), puntos.length)
+  const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std('#ffffff', { flatShading: true, roughness: 0.85 }), puntos.length)
+  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.12, 1, 6), std('#6b4f3a'), puntos.length)
+  const VERDES = ['#4f8a43', '#5f9a4e', '#6fae5c', '#3f7a3a', '#7bb062']
+  const col = new THREE.Color()
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler()
   puntos.forEach(([x, z, r], i) => {
     const arbusto = r < 0.7
@@ -141,6 +149,7 @@ function arboles(escena) {
     q.setFromEuler(e.set(0, azar() * 3, 0))
     m.compose(p.set(x, alto + r * 0.8, z), q, s.set(r * 1.1, r * (arbusto ? 0.8 : 1.25), r * 1.1)); copa.setMatrixAt(i, m)
     m.compose(p.set(x, alto / 2, z), q, s.set(1, alto, 1)); tronco.setMatrixAt(i, m)
+    copa.setColorAt(i, col.set(VERDES[Math.floor(azar() * VERDES.length)]))
   })
   copa.castShadow = true; tronco.castShadow = true
   escena.add(copa, tronco)
@@ -148,9 +157,9 @@ function arboles(escena) {
 
 // Almacén de cada empresa detrás de su carga, con la franja del color de la empresa.
 export function almacenes(escena, empresas, colores) {
-  const muro = std('#f4f4f2', { roughness: 0.7 })
-  const techo = std('#cfd2d6')
-  const puerta = std('#aeb3ba', { roughness: 0.6, metalness: 0.3 })
+  const muro = std('#dcdad3', { roughness: 0.7 })
+  const techo = std('#9aa3ab', { roughness: 0.45, metalness: 0.5 })
+  const puerta = std('#7e858e', { roughness: 0.5, metalness: 0.4 })
   const pos = { a: [-17.6, -11.2, 0], b: [-23.2, 0.9, Math.PI / 2], c: [-20.4, 8.4, Math.PI / 2] }
   for (const e of empresas) {
     const [x, z, giro] = pos[e.id]
@@ -168,11 +177,11 @@ export function almacenes(escena, empresas, colores) {
 // Carro sencillo: carrocería, cabina de vidrio, banda de ruedas y mancha de sombra falsa.
 function carro(color) {
   const g = new THREE.Group()
-  const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(2.7, 0.62, 1.32, 2, 0.16), std(color, { roughness: 0.4, metalness: 0.2 }))
+  const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(2.7, 0.62, 1.32, 2, 0.16), std(color, { roughness: 0.3, metalness: 0.35 }))
   cuerpo.position.y = 0.55
-  const cabina = new THREE.Mesh(new RoundedBoxGeometry(1.45, 0.5, 1.18, 2, 0.14), std('#2a313b', { roughness: 0.2, metalness: 0.5 }))
+  const cabina = new THREE.Mesh(new RoundedBoxGeometry(1.45, 0.5, 1.18, 2, 0.14), std('#24303d', { roughness: 0.12, metalness: 0.6 }))
   cabina.position.set(-0.15, 1.05, 0)
-  const ruedas = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.42, 1.38), std('#23272e'))
+  const ruedas = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.42, 1.38), std('#1b1d21'))
   ruedas.position.y = 0.26
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2), new THREE.MeshBasicMaterial({ map: MANCHA, color: '#000000', transparent: true, opacity: 0.18, depthWrite: false }))
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.03
@@ -197,7 +206,7 @@ function prepararRecorrido(r) {
 }
 
 function trafico(escena) {
-  const colores = ['#f4f4f4', '#c9ccd2', '#3a3f48', '#9aa1ab', '#e8e3d8', '#5b6470', '#f4f4f4']
+  const colores = ['#f5f5f3', '#b3262e', '#2e5c9a', '#9ea4ab', '#e8b923', '#1f2328', '#3f7d4e']
   const rec = RECORRIDOS.map(prepararRecorrido)
   const carros = []
   const reparto = [[0, 0], [0, 0.36], [0, 0.7], [1, 0.1], [1, 0.45], [1, 0.8]]
@@ -223,7 +232,7 @@ function trafico(escena) {
 
 // Sombras de nubes que cruzan despacio: le dan vida al piso claro sin distraer.
 function nubes(escena) {
-  const mat = new THREE.MeshBasicMaterial({ map: MANCHA, color: '#5a6170', transparent: true, opacity: 0.07, depthWrite: false })
+  const mat = new THREE.MeshBasicMaterial({ map: MANCHA, color: '#2c3440', transparent: true, opacity: 0.09, depthWrite: false })
   const lista = []
   const azar = mulberry(3)
   for (let i = 0; i < 6; i++) {

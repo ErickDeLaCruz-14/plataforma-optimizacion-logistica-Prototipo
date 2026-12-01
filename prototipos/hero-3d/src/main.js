@@ -154,8 +154,8 @@ function iniciar() {
   if (!webglDisponible()) { document.documentElement.classList.add('sin-3d'); document.getElementById('respaldo').hidden = false; return }
   const renderer = crearRenderer(lienzo)
   const escena = new THREE.Scene()
-  escena.background = new THREE.Color(COLORES.fondo)
-  escena.fog = new THREE.Fog(COLORES.fondo, 48, 125)
+  escena.background = new THREE.Color(COLORES.cielo)
+  escena.fog = new THREE.Fog(COLORES.cielo, 55, 140) // horizonte azul pálido, como cielo con calima
   escena.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
   escena.environmentIntensity = 0.55
   const sol = luces(escena)

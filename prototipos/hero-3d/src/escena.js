@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { crearEntorno, almacenes, MANCHA } from './entorno.js'
 
-export const COLORES = { rojo: '#82031a', a: '#09535d', b: '#15bfd5', c: '#a2ecf6', tinta: '#20242c', fondo: '#f2f2f2' }
+export const COLORES = { rojo: '#82031a', a: '#09535d', b: '#15bfd5', c: '#a2ecf6', tinta: '#20242c', fondo: '#f2f2f2', cielo: '#dde8f0' }
 
 // Empresas: origen de la recogida y cantidad de cajas (1 caja ≈ 1 m³; 14 de 24 lugares = 58 %).
 export const EMPRESAS = [
@@ -34,7 +34,7 @@ function malla(geo, mat, pos, sombra = true) {
 }
 
 function piso(escena) {
-  const suelo = malla(new THREE.PlaneGeometry(500, 500), material('#ebebe8', { roughness: 1 }), [60, 0, 0], false)
+  const suelo = malla(new THREE.PlaneGeometry(500, 500), material('#b9c99a', { roughness: 1 }), [60, 0, 0], false)
   suelo.rotation.x = -Math.PI / 2
   escena.add(suelo)
 }
@@ -256,8 +256,8 @@ function humo(escena) {
 }
 
 export function luces(escena) {
-  escena.add(new THREE.HemisphereLight('#ffffff', '#d9dce2', 0.6))
-  const sol = new THREE.DirectionalLight('#ffffff', 2.2)
+  escena.add(new THREE.HemisphereLight('#eaf2ff', '#a3b08a', 0.7))
+  const sol = new THREE.DirectionalLight('#fff3df', 2.4)
   sol.position.set(-8, 30, 18)
   sol.target.position.set(4, 0, 0)
   sol.castShadow = true
