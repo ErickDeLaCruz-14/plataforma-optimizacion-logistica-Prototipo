@@ -125,10 +125,12 @@ i.c-a, i.c-b, i.c-c { display: inline-block; width: 14px; height: 14px; border-r
 
 /* Sincronía con la escena: la empresa que se está recogiendo o pagando se marca en el panel. */
 .empresas li, .reparto tr { transition: background-color .25s ease-out; }
-.empresas li.activa, .reparto tr.activa { background: #e8f7fa; }
+.empresas li.activa, .reparto tr.activa, .empresas li.foco { background: #e8f7fa; }
+.empresas li, .reparto tr { cursor: default; }
+.empresas li:focus-visible, .reparto tr:focus-visible { outline: 2px solid #a60321; outline-offset: 1px; }
 .empresas li.activa span { font-weight: 600; }
 .empresas li { padding-inline: 8px; margin-inline: -8px; border-radius: 4px; }
-.reparto tr.activa th, .reparto tr.activa td { box-shadow: inset 0 0 0 100vmax #e8f7fa; }
+.reparto tr.activa th, .reparto tr.activa td, .reparto tr.foco th, .reparto tr.foco td { box-shadow: inset 0 0 0 100vmax #e8f7fa; }
 .ahorro { transition: box-shadow .3s ease-out, transform .3s ease-out; }
 .ahorro--listo { box-shadow: 0 0 0 4px rgb(255 227 168 / .55); transform: scale(1.02); }
 @media (prefers-reduced-motion: reduce) { .ahorro--listo { transform: none; } }

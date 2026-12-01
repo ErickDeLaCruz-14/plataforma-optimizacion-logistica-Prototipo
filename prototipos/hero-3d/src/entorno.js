@@ -243,17 +243,21 @@ export function almacenes(escena, empresas, colores) {
   const muro = std('#dcdad3', { roughness: 0.7 })
   const techo = std('#9aa3ab', { roughness: 0.45, metalness: 0.5 })
   const puerta = std('#7e858e', { roughness: 0.5, metalness: 0.4 })
+  const lista = []
   for (const e of empresas) {
     const [x, z, giro] = [-19.2, e.paradaZ, Math.PI / 2] // la cortina mira a la calle
     const g = new THREE.Group()
     const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(6, 3.2, 4, 2, 0.04), muro); cuerpo.position.y = 1.6
     const tapa = new THREE.Mesh(new THREE.BoxGeometry(6.3, 0.18, 4.3), techo); tapa.position.y = 3.29
-    const franja = new THREE.Mesh(new THREE.BoxGeometry(6.02, 0.36, 4.02), std(colores[e.id], { roughness: 0.5 })); franja.position.y = 2.75
+    const franja = new THREE.Mesh(new THREE.BoxGeometry(6.02, 0.36, 4.02), std(colores[e.id], { roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0 })); franja.position.y = 2.75
     const cortina = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.1, 0.06), puerta); cortina.position.set(0, 1.05, 2.02)
     for (const o of [cuerpo, tapa, franja, cortina]) { o.castShadow = true; o.receiveShadow = true; g.add(o) }
     g.position.set(x, 0, z); g.rotation.y = giro
+    g.traverse((o) => { o.userData.empresa = e.id })
     escena.add(g)
+    lista.push({ g, franja: franja.material, empresa: e.id })
   }
+  return lista
 }
 
 // Vehículos sencillos: carro, guagua (minibús de ruta) y motor. Carrocería, vidrios, ruedas y sombra falsa.

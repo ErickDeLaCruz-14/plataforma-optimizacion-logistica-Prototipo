@@ -299,7 +299,7 @@ function nivel(camion) {
 export function construirEscena(escena) {
   piso(escena)
   const animarEntorno = crearEntorno(escena)
-  almacenes(escena, EMPRESAS, COLORES)
+  const bodegas = almacenes(escena, EMPRESAS, COLORES)
   const camion = new THREE.Group()
   const llantas = ruedas(camion)
   cabina(camion)
@@ -311,7 +311,8 @@ export function construirEscena(escena) {
   const listaCajas = cajas(escena)
   const matEmpresa = Object.fromEntries(listaCajas.map((c) => [c.empresa, c.malla.material]))
   const fant = fantasmas(escena, camion, paredes, matEmpresa)
-  return { camion, llantas, paredes, cajas: listaCajas, ruta: ruta(escena), fantasmas: fant, nivel: nivel(camion), humo: humo(escena), animarEntorno }
+  for (const c of listaCajas) c.malla.userData.empresa = c.empresa
+  return { camion, llantas, paredes, bodegas, cajas: listaCajas, ruta: ruta(escena), fantasmas: fant, nivel: nivel(camion), humo: humo(escena), animarEntorno }
 }
 
 // Humo suave del escape: el motor está encendido aunque el camión esté parado.

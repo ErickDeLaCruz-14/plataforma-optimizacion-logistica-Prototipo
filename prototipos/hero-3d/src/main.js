@@ -92,9 +92,9 @@ function narrativa(p, scroll) {
 }
 
 const _fin = new THREE.Vector3(), _ctrl = new THREE.Vector3(), _v = new THREE.Vector3(), _t = new THREE.Vector3()
-const _cero = new THREE.Vector3()
+const _cero = new THREE.Vector3(), EJE_Y = new THREE.Vector3(0, 1, 0)
 
-function aplicarEscena(objs, e, p, cabeceo = 0) {
+function aplicarEscena(objs, e, p, cabeceo = 0, foco = null) {
   const { camion, paredes, cajas, nivel, fantasmas } = objs
   const plan = planEn(e.recorrido)
   const d = plan.d + suave(limitar(e.salir)) * (RUTA.largo - RUTA.estacionado)
@@ -137,7 +137,10 @@ function aplicarEscena(objs, e, p, cabeceo = 0) {
   nivel.mats[0].opacity = 0.28 * visNivel; nivel.mats[1].opacity = 0.9 * visNivel
   // Reparto: cada empresa se ilumina a su turno.
   const resaltes = EMPRESAS.map((_, i) => (e.reparto > i * 0.25 && e.reparto <= (i + 1) * 0.25 ? 1 : 0))
-  for (const c of cajas) c.malla.material.emissiveIntensity = mezclar(c.malla.material.emissiveIntensity, 0.32 * resaltes[c.ie], 0.2)
+  // Resalte: la empresa en turno del reparto o la que el usuario señala (en el panel o en la escena).
+  const brillo = (ie) => (resaltes[ie] || foco === EMPRESAS[ie].id ? 0.32 : 0)
+  for (const c of cajas) c.malla.material.emissiveIntensity = mezclar(c.malla.material.emissiveIntensity, brillo(c.ie), 0.2)
+  objs.bodegas.forEach((b, ie) => { b.franja.emissiveIntensity = mezclar(b.franja.emissiveIntensity, foco === b.empresa ? 0.7 : 0, 0.2) })
   return { d, plan, resaltes }
 }
 
@@ -208,6 +211,63 @@ function crearPanel() {
   }
 }
 
+// Foco por empresa: pasar el mouse, tocar o enfocar con teclado una fila del panel resalta sus cajas y su
+// almacén; señalar una caja o un almacén en la escena marca su fila. Devuelve el id en foco (o null).
+function crearFoco(objs, camara) {
+  const filas = [...document.querySelectorAll('[data-empresa]')]
+  let desdePanel = null, desdeEscena = null, previo = null
+  for (const f of filas) {
+    f.tabIndex = 0 // también con teclado
+    const id = f.dataset.empresa
+    f.addEventListener('pointerenter', () => { desdePanel = id })
+    f.addEventListener('pointerleave', () => { if (desdePanel === id) desdePanel = null })
+    f.addEventListener('focus', () => { desdePanel = id })
+    f.addEventListener('blur', () => { if (desdePanel === id) desdePanel = null })
+  }
+  const objetivos = [...objs.cajas.map((c) => c.malla), ...objs.bodegas.flatMap((b) => b.g.children)]
+  const rayo = new THREE.Raycaster(), puntero = new THREE.Vector2()
+  let pendiente = null
+  addEventListener('pointermove', (ev) => {
+    // Solo cuando el puntero está sobre la escena, no sobre paneles, barra o indicador.
+    pendiente = ev.target.closest?.('.panel, .barra, .pasos, a, button') || ev.pointerType !== 'mouse' ? null : ev
+    if (!pendiente) desdeEscena = null
+  })
+  return () => {
+    if (pendiente) {
+      puntero.set((pendiente.clientX / innerWidth) * 2 - 1, -(pendiente.clientY / innerHeight) * 2 + 1)
+      rayo.setFromCamera(puntero, camara)
+      desdeEscena = rayo.intersectObjects(objetivos, false).find((h) => h.object.visible)?.object.userData.empresa ?? null
+      document.body.style.cursor = desdeEscena ? 'pointer' : ''
+      pendiente = null
+    }
+    const foco = desdePanel ?? desdeEscena
+    if (foco !== previo) { for (const f of filas) f.classList.toggle('foco', f.dataset.empresa === foco); previo = foco }
+    return foco
+  }
+}
+
+// Órbita del hero: arrastrar con el mouse gira la cámara un poco alrededor del camión y suelta con un resorte.
+function crearOrbita() {
+  const o = { yaw: 0, pitch: 0, vy: 0, vp: 0, arrastre: null }
+  addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType !== 'mouse' || ev.button !== 0 || ev.target.closest('.panel, .barra, .pasos, a, button')) return
+    o.arrastre = { x: ev.clientX, y: ev.clientY, yaw: o.yaw, pitch: o.pitch }
+  })
+  addEventListener('pointermove', (ev) => {
+    if (!o.arrastre) return
+    o.yaw = limitar(o.arrastre.yaw - (ev.clientX - o.arrastre.x) * 0.004, -0.6, 0.6)
+    o.pitch = limitar(o.arrastre.pitch + (ev.clientY - o.arrastre.y) * 0.003, -0.12, 0.25)
+  })
+  addEventListener('pointerup', () => { o.arrastre = null })
+  o.paso = (dt, activa) => {
+    if (o.arrastre && activa) return
+    o.arrastre = null
+    // Resorte críticamente amortiguado de vuelta a la toma.
+    for (const [k, v] of [['yaw', 'vy'], ['pitch', 'vp']]) { o[v] += (-o[k] * 40 - o[v] * 12.6) * dt; o[k] += o[v] * dt }
+  }
+  return o
+}
+
 // Calidad adaptable. Arranca con todo (resolución nativa, mínimo 1.5x) y, si los fps caen de 50, baja un escalón:
 // primero el bloom, luego las sombras y por último la resolución, de a 0.25x. Si sobra rendimiento
 // durante varios segundos, recupera el último escalón.
@@ -263,6 +323,8 @@ function iniciar() {
   let debug = null
   if (new URLSearchParams(location.search).has('debug')) { import('./debug.js').then((m) => { debug = m.crearDebug(renderer) }); Object.assign(window, { __TOMAS: TOMAS, __TOMAS_MOVIL: TOMAS_MOVIL, __renderer: renderer, __post: post }) }
   let sucio = true // obliga a dibujar el siguiente cuadro
+  const leerFoco = crearFoco(objs, camara)
+  const orbita = crearOrbita()
   addEventListener('pointermove', (ev) => { raton.x = ev.clientX / innerWidth - 0.5; raton.y = ev.clientY / innerHeight - 0.5 })
   // En móvil el texto ocupa la mitad inferior: se abre el lente y se sube la escena.
   const ajustar = () => {
@@ -298,7 +360,7 @@ function iniciar() {
     for (let i = 0; i < 3; i++) falta += Math.abs(meta.cam[i] - actual.cam[i]) + Math.abs(meta.mira[i] - actual.mira[i])
     const empuje = reducirMovimiento ? 0 : 1
     const kr = 1 - Math.exp(-dt * 6)
-    falta += Math.abs(raton.x * empuje - ratonSuave.x) + Math.abs(raton.y * empuje - ratonSuave.y)
+    falta += Math.abs(raton.x * empuje - ratonSuave.x) + Math.abs(raton.y * empuje - ratonSuave.y) + Math.abs(orbita.yaw) + Math.abs(orbita.pitch)
     if (falta < 0.0008 && !sucio && !ambiente) return
     reloj += dt
 
@@ -307,7 +369,8 @@ function iniciar() {
     actual.cam = mezclarV(actual.cam, meta.cam, k); actual.mira = mezclarV(actual.mira, meta.mira, k)
     pActual = mezclar(pActual, p, k)
     ratonSuave.x = mezclar(ratonSuave.x, raton.x * empuje, kr); ratonSuave.y = mezclar(ratonSuave.y, raton.y * empuje, kr)
-    const { d, plan, resaltes } = aplicarEscena(objs, actual, pActual, cabeceo)
+    const foco = leerFoco()
+    const { d, plan, resaltes } = aplicarEscena(objs, actual, pActual, cabeceo, foco)
     // Suspensión: la caja cabecea un poco al arrancar y al frenar (resorte amortiguado sobre la aceleración).
     const v = (d - dPrevio) / Math.max(dt, 1e-3), acel = (v - vel) / Math.max(dt, 1e-3); vel = v; dPrevio = d
     const inclinar = reducirMovimiento ? 0 : limitar(-acel * 0.0035, -0.035, 0.035)
@@ -315,7 +378,13 @@ function iniciar() {
     const rapidez = limitar(Math.abs(v) / 8)
     if (ambiente) { objs.animarEntorno(reloj, dt, actual.mira[0]); objs.humo(dt, objs.camion, rapidez) }
     animarRuta(objs.ruta, { avance: d / RUTA.largo, t: ambiente ? reloj : 0, cargado: plan.cargado })
-    camara.position.set(actual.cam[0] + ratonSuave.x * 1.2, actual.cam[1] - ratonSuave.y * 0.6, actual.cam[2])
+    // Parallax de mouse y órbita del hero (solo cerca del paso 0), alrededor del punto que se mira.
+    orbita.paso(dt, pActual < 0.4 && !reducirMovimiento)
+    const giro = orbita.yaw + ratonSuave.x * 0.08, alza = orbita.pitch - ratonSuave.y * 0.04
+    _v.set(actual.cam[0] - actual.mira[0], actual.cam[1] - actual.mira[1], actual.cam[2] - actual.mira[2])
+    _v.applyAxisAngle(EJE_Y, giro)
+    _v.y += alza * Math.hypot(_v.x, _v.z)
+    camara.position.set(actual.mira[0] + _v.x + ratonSuave.x * 0.6, actual.mira[1] + _v.y, actual.mira[2] + _v.z)
     camara.lookAt(...actual.mira)
     // La niebla se aleja con la cámara: en la toma aérea no debe tapar la ruta.
     const dist = camara.position.distanceTo(_t.set(...actual.mira))
