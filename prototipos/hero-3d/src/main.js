@@ -138,7 +138,7 @@ function aplicarEscena(objs, e, p, cabeceo = 0, foco = null) {
   // Reparto: cada empresa se ilumina a su turno.
   const resaltes = EMPRESAS.map((_, i) => (e.reparto > i * 0.25 && e.reparto <= (i + 1) * 0.25 ? 1 : 0))
   // Resalte: la empresa en turno del reparto o la que el usuario señala (en el panel o en la escena).
-  const brillo = (ie) => (resaltes[ie] || foco === EMPRESAS[ie].id ? 0.32 : 0)
+  const brillo = (ie) => (resaltes[ie] || foco === EMPRESAS[ie].id ? 0.75 : 0)
   for (const c of cajas) c.malla.material.emissiveIntensity = mezclar(c.malla.material.emissiveIntensity, brillo(c.ie), 0.2)
   objs.bodegas.forEach((b, ie) => { b.franja.emissiveIntensity = mezclar(b.franja.emissiveIntensity, foco === b.empresa ? 0.7 : 0, 0.2) })
   return { d, plan, resaltes }
@@ -304,7 +304,8 @@ function crearCalidad(renderer, post, indicador) {
 function iniciar() {
   const scroll = crearScroll({ reducirMovimiento })
   const lienzo = document.getElementById('escena')
-  if (!webglDisponible()) { document.documentElement.classList.add('sin-3d'); document.getElementById('respaldo').hidden = false; return }
+  // ?sin3d fuerza el respaldo, para probarlo sin desactivar WebGL.
+  if (!webglDisponible() || new URLSearchParams(location.search).has('sin3d')) { document.documentElement.classList.add('sin-3d'); document.getElementById('respaldo').hidden = false; return }
   const renderer = crearRenderer(lienzo)
   const escena = new THREE.Scene()
   escena.background = new THREE.Color(COLORES.cielo)

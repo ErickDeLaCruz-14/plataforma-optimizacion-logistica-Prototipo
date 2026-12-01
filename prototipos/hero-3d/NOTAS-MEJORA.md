@@ -84,6 +84,13 @@ Móvil (390×844, CPU frenada 4x para simular gama media): hero a 62 fps. En la 
 
 Peso: `postprocessing` pesa más de lo que estimé al principio (unos 75 kB en gzip, con los shaders de SMAA y bloom). `prototipo.html` queda en unos 935 kB (292 kB en gzip), por debajo de los 2 MB, y sigue funcionando sin internet (las fuentes de Google son opcionales: sin red se usan las del sistema).
 
+### Decisiones de la Fase 6
+- Sin WebGL (o con `?sin3d` para probarlo), el fondo es una imagen fija del momento clave: la ruta trazada y el camión lleno. La generé desde la escena, pesa 64 kB en JPEG y va dentro del HTML. En móvil se ve arriba, con el texto debajo.
+- Contraste revisado con la fórmula de WCAG: texto secundario sobre blanco 7.4:1, sobre el fondo gris 6.6:1, pie 9.4:1, barra 10.6:1 y ahorro 14.2:1. Todo pasa AA.
+- Indicador de pasos: `nav` con `aria-label`, cada botón con `aria-label` "Paso N: nombre" y `aria-current="step"` en el activo. En móvil, cada toque ocupa 40×40 px.
+- Paneles de móvil translúcidos con desenfoque (idea de Translo), para que la escena se intuya detrás.
+- El resalte de cada empresa brilla en su propio color: con blanco, las cajas teal oscuras se veían grises.
+
 ### Decisiones de la Fase 5
 - Los draw calls que quedan son sobre todo el pase de sombras (cada objeto que proyecta sombra se dibuja dos veces) y los vehículos del tráfico. Bajar de 80 obligaría a quitar sombras o a unir el tráfico en `BatchedMesh`, y en este equipo ya no hace falta.
 - El render se pausa solo cuando la pestaña no está visible: el ticker de GSAP usa `requestAnimationFrame` y el navegador lo detiene.

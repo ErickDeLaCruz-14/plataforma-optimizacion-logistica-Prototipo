@@ -193,7 +193,7 @@ function cajas(escena) {
   const lista = []
   let i = 0
   EMPRESAS.forEach((e, ie) => {
-    const mat = material(COLORES[e.id], { roughness: 0.55, clearcoat: 0.25, emissive: '#ffffff', emissiveIntensity: 0 }) // se aclara al resaltar
+    const mat = material(COLORES[e.id], { roughness: 0.55, clearcoat: 0.25, emissive: COLORES[e.id], emissiveIntensity: 0 }) // brilla en su propio color al resaltar
     for (let k = 0; k < e.cajas; k++) {
       const m = malla(geo, mat, [0, 0, 0])
       const inicio = new THREE.Vector3(e.origen[0] + (k % 2) * 1.0, CAJA / 2 + Math.floor(k / 4) * CAJA, e.origen[2] + (Math.floor(k / 2) % 2) * 1.0)

@@ -73,6 +73,7 @@ function indicador(irA, progreso) {
   const botones = PASOS.map((nombre, i) => {
     const b = document.createElement('button')
     b.type = 'button'
+    b.setAttribute('aria-label', `Paso ${i + 1}: ${nombre}`)
     b.innerHTML = `<span class="pasos__num">${i + 1}</span><span class="pasos__nombre">${nombre}</span>`
     b.addEventListener('click', () => irA(i))
     nav.appendChild(b)
